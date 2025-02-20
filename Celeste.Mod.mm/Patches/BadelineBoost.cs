@@ -19,7 +19,7 @@ namespace Celeste {
 
 namespace MonoMod {
     /// <summary>
-    /// Patches the BoostRoutine to remove a debug print left by the devs. Fixed in Celeste 1.4.1.0!
+    /// Patches the BoostRoutine to remove a debug print left by the devs.
     /// </summary>
     [MonoModCustomMethodAttribute(nameof(MonoModRules.PatchBadelineBoostBoostRoutine))]
     class PatchBadelineBoostBoostRoutineAttribute : Attribute { }
