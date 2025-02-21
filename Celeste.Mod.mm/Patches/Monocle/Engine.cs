@@ -48,6 +48,10 @@ namespace Monocle {
         [PatchEngineCctor]
         public static extern void orig_ctor_Engine();
 
+        // The above fields cause the original cctor to be moved to a new method with this name
+        [PatchEngineCctor]
+        public static extern void orig_ctor_Engine();
+
         [MonoModReplace]
         public new void RunWithLogging() {
             bool continueLoop = false;
@@ -259,6 +263,13 @@ namespace MonoMod {
                 cursor.GotoNext(instr => instr.MatchLdstr(".NET Framework "));
                 cursor.Next!.Operand = ".NET Core ";
             }
+        }
+
+        public static void PatchEngineCctor(ILContext context, CustomAttribute attrib) {
+            ILCursor cursor = new ILCursor(context);
+
+            cursor.GotoNext(instr => instr.MatchLdstr(".NET Framework "));
+            cursor.Next!.Operand = ".NET Core ";
         }
     }
 }
