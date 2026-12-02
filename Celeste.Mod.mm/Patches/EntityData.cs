@@ -43,5 +43,14 @@ namespace Celeste {
             // default == Vector2.Zero, so this is fine
             return new Vector2(Float(keyX, defaultValue.X), Float(keyY, defaultValue.Y));
         }
+        
+        /// <origdoc/>
+        public extern Color orig_HexColor(string key, Color defaultValue = default);
+        /// <inheritdoc cref="EntityData.HexColor(string, Color)"/>
+        public new Color HexColor(string key, Color defaultValue = default) {
+            if (Values == null)
+                return defaultValue;
+            return orig_HexColor(key, defaultValue);
+        }
     }
 }
