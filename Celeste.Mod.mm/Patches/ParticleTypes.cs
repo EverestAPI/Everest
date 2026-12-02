@@ -15,7 +15,7 @@ namespace Celeste {
                 Size = 1f,
                 ColorMode = ParticleType.ColorModes.Choose,
                 Color = Cloud.P_FragileCloud.Color,
-                Color2 = Calc.HexToColor("de70a4"),
+                Color2 = Calc.HexToColor("f38ec6"),
                 FadeMode = ParticleType.FadeModes.None,
                 Direction = MathF.PI / 2f,
                 DirectionRange = MathF.PI / 10f,
