@@ -3,11 +3,26 @@
 using Celeste.Mod;
 using Microsoft.Xna.Framework;
 using MonoMod;
+using System;
 using System.IO;
 using System.Xml;
 
 namespace Monocle {
     static class patch_Calc {
+
+        /// <summary>
+        /// Like <see cref="Calc.Random"/>, but intended for graphics use rather than gameplay.
+        /// This should never matter for TAS synchronisation.
+        /// </summary>
+        public static Random GraphicsRandom;
+
+        private static extern void orig_cctor();
+        [MonoModConstructor]
+        private static void cctor() {
+            orig_cctor();
+
+            patch_Calc.GraphicsRandom = new Random();
+        }
 
         // Allow loading empty XmlDocuments for originally non-existent content.
 
