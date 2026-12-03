@@ -49,9 +49,9 @@ namespace Celeste {
             submenu.Disabled = !Settings.Instance.DisableFlashes;
 
             // Also create a colorblindness accessibility switch
-            TextMenu.Item colorblindness = new TextMenu.OnOff(Dialog.Clean("MODOPTIONS_COREMODULE_COLORBLINDNESS"), CoreModule.Settings.ColourblindnessAccessibility)
+            TextMenu.Item colorblindness = new TextMenu.OnOff(Dialog.Clean("MODOPTIONS_COREMODULE_COLORBLINDNESS"), CoreModule.Settings.ColorblindnessAccessibility)
                 .Change(value => {
-                    CoreModule.Settings.ColourblindnessAccessibility = value;
+                    CoreModule.Settings.ColorblindnessAccessibility = value;
                 });
             var colorblindnessDesc = new TextMenuExt.EaseInSubHeaderExt(Dialog.Clean("MODOPTIONS_COREMODULE_COLORBLINDNESS_DESC"), false, menu) { HeightExtra = 0f };
             colorblindness.OnEnter += () => colorblindnessDesc.FadeVisible = true;

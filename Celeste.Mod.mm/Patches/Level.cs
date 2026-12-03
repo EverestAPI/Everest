@@ -112,7 +112,7 @@ namespace Celeste {
             Session.SetFlag("everest_core_cold", CoreMode is Session.CoreModes.Cold);
             Session.SetFlag("everest_core_hot", CoreMode is Session.CoreModes.Hot);
             Session.SetFlag("everest_photosensitivity", Settings.Instance.DisableFlashes);
-            Session.SetFlag("everest_colorblindness", CoreModule.Settings.ColourblindnessAccessibility);
+            Session.SetFlag("everest_colorblindness", CoreModule.Settings.ColorblindnessAccessibility);
             Session.SetFlag("everest_screenshake_off", Settings.Instance.ScreenShake is ScreenshakeAmount.Off);
         }
 

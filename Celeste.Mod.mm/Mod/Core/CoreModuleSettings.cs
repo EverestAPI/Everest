@@ -378,7 +378,7 @@ namespace Celeste.Mod.Core {
         public bool AllowTextHighlight => !Settings.Instance.DisableFlashes || PhotosensitivityTextHighlightOverride;
 
         [SettingIgnore]
-        public bool ColourblindnessAccessibility { get; set; } = false;
+        public bool ColorblindnessAccessibility { get; set; } = false;
 
         [SettingIgnore]
         public int? QuickRestart { get; set; }

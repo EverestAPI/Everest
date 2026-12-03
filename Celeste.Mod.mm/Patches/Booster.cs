@@ -1,6 +1,11 @@
+using System;
 using Celeste.Mod.Core;
 using Microsoft.Xna.Framework;
+using Mono.Cecil;
 using Monocle;
+using MonoMod;
+using MonoMod.Cil;
+using MonoMod.Utils;
 
 namespace Celeste {
     public class patch_Booster : Booster {
@@ -13,15 +18,39 @@ namespace Celeste {
             // no-op. MonoMod ignores this - we only need this to make the compiler shut up.
         }
 
-        public extern void orig_Render();
-        public override void Render() {
-            orig_Render();
-            if (!CoreModule.Settings.ColourblindnessAccessibility)
+        [MonoModIgnore]
+        [PatchBoosterRender]
+        public extern void Render();
+
+        public virtual void RenderColorblindness() {
+            if (sprite is not {Visible: true, CurrentAnimationID: "loop" or "inside" or "spin"} || !CoreModule.Settings.ColorblindnessAccessibility)
                 return;
 
             Vector2 position = Position + sprite.Position.Floor();
-            if (sprite.CurrentAnimationID != "pop" && sprite.Visible)
-                GFX.Game["everest/objects/booster" + (red ? "Red" : "") + "/colorblindness_symbol"].DrawCentered(position);
+            string tex = "everest/objects/booster" + (red ? "Red" : "") + "/colorblindness_symbol";
+            GFX.Game[tex].DrawCentered(position);
+        }
+
+    }
+}
+
+namespace MonoMod {
+    /// <summary>
+    /// Patch the fake heart color to make it customizable.
+    /// </summary>
+    [MonoModCustomMethodAttribute(nameof(MonoModRules.PatchBoosterRender))]
+    class PatchBoosterRenderAttribute : Attribute { }
+
+    static partial class MonoModRules {
+
+        public static void PatchBoosterRender(ILContext context, CustomAttribute attrib) {
+            MethodDefinition m_RenderColorblindness = context.Method.DeclaringType.FindMethod("RenderColorblindness");
+
+            ILCursor cursor = new ILCursor(context);
+            cursor.GotoNext(MoveType.Before, instr => instr.MatchRet());
+
+            cursor.EmitLdarg0();
+            cursor.EmitCallvirt(m_RenderColorblindness);
         }
 
     }

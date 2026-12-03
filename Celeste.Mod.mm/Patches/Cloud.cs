@@ -31,8 +31,8 @@ namespace Celeste {
 
         public bool IsSmall(bool value) => Small ?? value;
 
-        public virtual void UpdateColourblindness() {
-            if (!fragile || !CoreModule.Settings.ColourblindnessAccessibility || !Scene.OnInterval(0.06f))
+        public virtual void UpdateColorblindness() {
+            if (!fragile || !CoreModule.Settings.ColorblindnessAccessibility || !Scene.OnInterval(0.06f))
                 return;
 
             Calc.PushRandom((Scene.TimeActive, Position).GetHashCode());
@@ -87,7 +87,7 @@ namespace MonoMod {
         }
 
         public static void PatchCloudUpdate(ILContext context, CustomAttribute attrib) {
-            MethodDefinition m_UpdateColourblindness = context.Method.DeclaringType.FindMethod("UpdateColourblindness");
+            MethodDefinition m_UpdateColorblindness = context.Method.DeclaringType.FindMethod("UpdateColorblindness");
 
             ILCursor cursor = new ILCursor(context);
 
@@ -97,7 +97,7 @@ namespace MonoMod {
             cursor.MoveAfterLabels();
 
             cursor.EmitLdarg0();
-            cursor.EmitCall(m_UpdateColourblindness);
+            cursor.EmitCall(m_UpdateColorblindness);
         }
 
     }
