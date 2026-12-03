@@ -1,4 +1,5 @@
 ﻿using System;
+using Celeste.Mod.Core;
 using Microsoft.Xna.Framework;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
@@ -10,7 +11,12 @@ using MonoMod.Utils;
 namespace Celeste {
     class patch_Cloud : Cloud {
 
+        public static ParticleType P_FragilePassive;
+
         public bool? Small;
+        private bool fragile;
+
+        public virtual ParticleType ColorblindnessParticleType => fragile ? P_FragilePassive : null;
 
         public patch_Cloud(Vector2 position, bool fragile)
             : base(position, fragile) {
@@ -23,6 +29,26 @@ namespace Celeste {
 
         public bool IsSmall(bool value) => Small ?? value;
 
+        [MonoModIgnore] // We don't want to change anything about the method...
+        [PatchCloudUpdate] // ... except for manually manipulating the method via MonoModRules
+        public extern new void Update();
+
+        private void UpdateColorblindness() {
+            if (!CoreModule.Settings.ColorblindnessAccessibility || !Scene.OnInterval(0.06f) || ColorblindnessParticleType is not ParticleType particleType)
+                return;
+
+            Calc.PushRandom((Scene.TimeActive, Position).GetHashCode());
+
+            (Scene as Level).ParticlesBG.Emit(
+                type: particleType,
+                amount: 1,
+                position: Position + new Vector2(0f, 6f),
+                positionRange: new Vector2(Collider.Width * 0.4f, 3f)
+            );
+
+            Calc.PopRandom();
+        }
+
     }
 }
 
@@ -32,6 +58,12 @@ namespace MonoMod {
     /// </summary>
     [MonoModCustomMethodAttribute(nameof(MonoModRules.PatchCloudAdded))]
     class PatchCloudAddedAttribute : Attribute { }
+
+    /// <summary>
+    /// Patch the Cloud.Update method to add particles so colourblind players can discern fragile clouds.
+    /// </summary>
+    [MonoModCustomMethodAttribute(nameof(MonoModRules.PatchCloudUpdate))]
+    class PatchCloudUpdateAttribute : Attribute { }
 
     static partial class MonoModRules {
 
@@ -54,6 +86,20 @@ namespace MonoMod {
 
             // Process.
             cursor.Emit(OpCodes.Call, m_IsSmall);
+        }
+
+        public static void PatchCloudUpdate(ILContext context, CustomAttribute attrib) {
+            MethodDefinition m_UpdateColorblindness = context.Method.DeclaringType.FindMethod("UpdateColorblindness");
+
+            ILCursor cursor = new ILCursor(context);
+
+            cursor.GotoNext(instr => instr.MatchLdfld("Celeste.Cloud", "respawnTimer"));
+            cursor.GotoNext(MoveType.After,
+                            instr => instr.MatchRet());
+            cursor.MoveAfterLabels();
+
+            cursor.EmitLdarg0();
+            cursor.EmitCall(m_UpdateColorblindness);
         }
 
     }
