@@ -1,4 +1,5 @@
 ﻿using System;
+using Celeste.Mod;
 using Celeste.Mod.Core;
 using Microsoft.Xna.Framework;
 using Mono.Cecil;
@@ -32,16 +33,17 @@ namespace Celeste {
         public bool IsSmall(bool value) => Small ?? value;
 
         private void UpdateColourblindness() {
-            if (!fragile || !CoreModule.Settings.ColourblindnessAccessibility)
+            if (!fragile || !CoreModule.Settings.ColourblindnessAccessibility || !Scene.OnInterval(0.06f))
                 return;
 
-            if (Scene.OnInterval(0.06f))
-                ((patch_ParticleSystem)((base.Scene as Level).ParticlesBG)).EmitGraphical(
-                    type: P_FragilePassive,
-                    amount: 1,
-                    position: Position + new Vector2(0f, 6f),
-                    positionRange: new Vector2(Collider.Width * 0.4f, 3f)
-                );
+            using var _ = patch_Calc.WithGraphicsRandom();
+
+            (Scene as Level).ParticlesBG.Emit(
+                type: P_FragilePassive,
+                amount: 1,
+                position: Position + new Vector2(0f, 6f),
+                positionRange: new Vector2(Collider.Width * 0.4f, 3f)
+            );
         }
 
     }
