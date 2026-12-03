@@ -1,5 +1,4 @@
 ﻿using System;
-using Celeste.Mod;
 using Celeste.Mod.Core;
 using Microsoft.Xna.Framework;
 using Mono.Cecil;
@@ -32,11 +31,11 @@ namespace Celeste {
 
         public bool IsSmall(bool value) => Small ?? value;
 
-        private void UpdateColourblindness() {
+        public virtual void UpdateColourblindness() {
             if (!fragile || !CoreModule.Settings.ColourblindnessAccessibility || !Scene.OnInterval(0.06f))
                 return;
 
-            Calc.PushRandom(Scene.TimeActive.GetHashCode() ^ Position.GetHashCode());
+            Calc.PushRandom((Scene.TimeActive, Position).GetHashCode());
 
             (Scene as Level).ParticlesBG.Emit(
                 type: P_FragilePassive,

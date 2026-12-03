@@ -14,14 +14,15 @@ namespace Celeste {
             patch_Cloud.P_FragilePassive = new ParticleType {
                 SourceChooser = ParticleTypes.Dust.SourceChooser,
                 Size = 0.6f,
+                ScaleOut = true,
                 ColorMode = ParticleType.ColorModes.Choose,
                 Color = Cloud.P_FragileCloud.Color,
                 Color2 = Calc.HexToColor("f8c3dd"),
                 Direction = MathF.PI / 2f,
                 DirectionRange = MathF.PI / 10f,
                 RotationMode = ParticleType.RotationModes.Random,
-                LifeMin = 0.4f,
-                LifeMax = 1.2f,
+                LifeMin = 0.6f,
+                LifeMax = 1.4f,
                 SpeedMin = 10f,
                 SpeedMax = 20f,
                 SpeedMultiplier = 0.15f
