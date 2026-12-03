@@ -15,7 +15,9 @@ namespace Celeste {
 
         public virtual MTexture ColorblindnessSymbol {
             get {
-                if (!sprite.Visible || sprite.CurrentAnimationID is null or "appear" or "pop") return null;
+                if (!sprite.Visible || sprite.CurrentAnimationID is "" or "appear" or "pop")
+                    return null;
+
                 string kind = red ? "boosterRed" : "booster";
                 return GFX.Game[$"everest/objects/{kind}/colorblindness_symbol"];
             }
@@ -31,10 +33,11 @@ namespace Celeste {
         public extern void Render();
 
         private void RenderColorblindness() {
-            if (!CoreModule.Settings.ColorblindnessAccessibility) return;
+            if (!CoreModule.Settings.ColorblindnessAccessibility || ColorblindnessSymbol is not MTexture tex)
+                return;
 
             Vector2 position = Position + sprite.Position.Floor();
-            ColorblindnessSymbol.DrawCentered(position);
+            tex.DrawCentered(position);
         }
 
     }
