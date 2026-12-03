@@ -3,46 +3,11 @@
 using Celeste.Mod;
 using Microsoft.Xna.Framework;
 using MonoMod;
-using System;
 using System.IO;
 using System.Xml;
 
 namespace Monocle {
     static class patch_Calc {
-
-        internal struct GraphicsRandomDisposable : IDisposable {
-            private Random prev;
-
-            public GraphicsRandomDisposable() {
-                prev = Calc.Random;
-                Calc.Random = patch_Calc.GraphicsRandom;
-            }
-
-            public void Dispose() => Calc.Random = prev;
-        }
-
-        /// <summary>
-        /// The default <see cref="Random"/> used for <see cref="Calc.Random"/>.
-        /// Getting values from this can affect TAS synchronisation,
-        /// </summary>
-        public static Random GameplayRandom {get; private set;}
-
-        /// <summary>
-        /// Like <see cref="patch_Calc.GameplayRandom"/>, but intended for graphics use rather than gameplay.
-        /// This should never matter for TAS synchronisation.
-        /// </summary>
-        public static Random GraphicsRandom {get; private set;}
-
-        private static extern void orig_cctor();
-        [MonoModConstructor]
-        private static void cctor() {
-            orig_cctor();
-
-            patch_Calc.GameplayRandom = Calc.Random;
-            patch_Calc.GraphicsRandom = new Random();
-        }
-
-        public static IDisposable WithGraphicsRandom() => new GraphicsRandomDisposable();
 
         // Allow loading empty XmlDocuments for originally non-existent content.
 

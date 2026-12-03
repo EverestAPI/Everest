@@ -36,7 +36,7 @@ namespace Celeste {
             if (!fragile || !CoreModule.Settings.ColourblindnessAccessibility || !Scene.OnInterval(0.06f))
                 return;
 
-            using var _ = patch_Calc.WithGraphicsRandom();
+            Calc.PushRandom(Scene.TimeActive.GetHashCode() ^ Position.GetHashCode());
 
             (Scene as Level).ParticlesBG.Emit(
                 type: P_FragilePassive,
@@ -44,6 +44,8 @@ namespace Celeste {
                 position: Position + new Vector2(0f, 6f),
                 positionRange: new Vector2(Collider.Width * 0.4f, 3f)
             );
+
+            Calc.PopRandom();
         }
 
     }
