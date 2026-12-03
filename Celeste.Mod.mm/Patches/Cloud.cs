@@ -16,6 +16,8 @@ namespace Celeste {
         public bool? Small;
         private bool fragile;
 
+        public virtual ParticleType ColorblindnessParticleType => fragile ? P_FragilePassive : null;
+
         public patch_Cloud(Vector2 position, bool fragile)
             : base(position, fragile) {
             // no-op. MonoMod ignores this - we only need this to make the compiler shut up.
@@ -25,20 +27,20 @@ namespace Celeste {
         [PatchCloudAdded] // ... except for manually manipulating the method via MonoModRules
         public extern new void Added(Scene scene);
 
+        public bool IsSmall(bool value) => Small ?? value;
+
         [MonoModIgnore] // We don't want to change anything about the method...
         [PatchCloudUpdate] // ... except for manually manipulating the method via MonoModRules
         public extern new void Update();
 
-        public bool IsSmall(bool value) => Small ?? value;
-
-        public virtual void UpdateColorblindness() {
-            if (!fragile || !CoreModule.Settings.ColorblindnessAccessibility || !Scene.OnInterval(0.06f))
+        private void UpdateColorblindness() {
+            if (!CoreModule.Settings.ColorblindnessAccessibility || !Scene.OnInterval(0.06f) || ColorblindnessParticleType is not ParticleType particleType)
                 return;
 
             Calc.PushRandom((Scene.TimeActive, Position).GetHashCode());
 
             (Scene as Level).ParticlesBG.Emit(
-                type: P_FragilePassive,
+                type: particleType,
                 amount: 1,
                 position: Position + new Vector2(0f, 6f),
                 positionRange: new Vector2(Collider.Width * 0.4f, 3f)

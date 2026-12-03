@@ -13,6 +13,14 @@ namespace Celeste {
         private Sprite sprite;
         private bool red;
 
+        public virtual MTexture ColorblindnessSymbol {
+            get {
+                if (!sprite.Visible || sprite.CurrentAnimationID is null or "appear" or "pop") return null;
+                string kind = red ? "boosterRed" : "booster";
+                return GFX.Game[$"everest/objects/{kind}/colorblindness_symbol"];
+            }
+        }
+
         public patch_Booster(Vector2 position, bool red)
             : base(position, red) {
             // no-op. MonoMod ignores this - we only need this to make the compiler shut up.
@@ -22,13 +30,11 @@ namespace Celeste {
         [PatchBoosterRender]
         public extern void Render();
 
-        public virtual void RenderColorblindness() {
-            if (sprite is not {Visible: true, CurrentAnimationID: "loop" or "inside" or "spin"} || !CoreModule.Settings.ColorblindnessAccessibility)
-                return;
+        private void RenderColorblindness() {
+            if (!CoreModule.Settings.ColorblindnessAccessibility) return;
 
             Vector2 position = Position + sprite.Position.Floor();
-            string tex = "everest/objects/booster" + (red ? "Red" : "") + "/colorblindness_symbol";
-            GFX.Game[tex].DrawCentered(position);
+            ColorblindnessSymbol.DrawCentered(position);
         }
 
     }
