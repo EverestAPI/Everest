@@ -55,6 +55,11 @@ namespace Celeste {
         // everest
 
         /// <summary>
+        /// Tag to be used for entities rendering like <see cref="SubHUD"/>, but using a 320×180 pixel space.
+        /// </summary>
+        public static BitTag PixelHUD;
+
+        /// <summary>
         /// Tag to be used for entities rendering like <see cref="HUD"/>, but below the actual game HUD.
         /// </summary>
         public static BitTag SubHUD;

@@ -135,7 +135,8 @@ namespace Celeste.Mod.Core {
             }
 
             if (firstLoad) {
-                SubHudRenderer.Buffer = VirtualContent.CreateRenderTarget("subhud-target", 1922, 1082);
+                SubHudRenderer.Buffer = VirtualContent.CreateRenderTarget("subhud-target", 1920 + 2, 1080 + 2);
+                PixelHudRenderer.Buffer = VirtualContent.CreateRenderTarget("pixelhud-target", 320 + 2, 180 + 2);
             }
         }
 
