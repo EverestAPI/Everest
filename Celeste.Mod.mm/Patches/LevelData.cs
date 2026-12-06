@@ -1,9 +1,11 @@
 #pragma warning disable CS0626 // Method, operator, or accessor is marked external and has no attributes on it
 
+using Celeste.Mod.Helpers;
 using Microsoft.Xna.Framework;
 using System;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
+using Monocle;
 using MonoMod;
 using MonoMod.Cil;
 using MonoMod.InlineRT;
@@ -15,6 +17,10 @@ namespace Celeste {
     public class patch_LevelData : LevelData {
 
         public Vector2? DefaultSpawn;
+
+        // custom room color
+        // if null, `EditorColorIndex` will be used to determine the room color
+        public Color? CustomEditorColor;
 
         public patch_LevelData(BinaryPacker.Element data) : base(data) {
             // no-op. MonoMod ignores this - we only need this to make the compiler shut up.
@@ -29,6 +35,9 @@ namespace Celeste {
         [MonoModConstructor]
         public void ctor(BinaryPacker.Element data) {
             orig_ctor(data);
+
+            string color = data.Attr("color");
+            CustomEditorColor = string.IsNullOrEmpty(color) ? null : Calc.HexToColor(color);
         }
 
         private void CheckForDefaultSpawn(BinaryPacker.Element spawn, Vector2 coords) {
@@ -41,7 +50,8 @@ namespace Celeste {
         [MonoModReplace]
         private EntityData CreateEntityData(BinaryPacker.Element entity) {
             EntityData entityData = new() {
-                Name = entity.Name,
+                // While Name comes from a lookup table, it's still duplicated between multiple .bin files.
+                Name = string.Intern(entity.Name),
                 Level = this
             };
             
@@ -78,7 +88,9 @@ namespace Celeste {
                             // but auto-resizing from passing a capacity too small would probably make it too big anyway.
                             entityData.Values ??= new Dictionary<string, object>(entity.Attributes.Count - 3);
                             
-                            entityData.Values.Add(key, value);
+                            // We'll intern keys, which, while they come from a lookup table already,
+                            // still get duplicated between different .bin files.
+                            entityData.Values.Add(string.Intern(key), value);
                             break;
                         }
                     }

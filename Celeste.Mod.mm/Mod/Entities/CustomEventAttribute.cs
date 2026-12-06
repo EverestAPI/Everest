@@ -9,18 +9,22 @@ namespace Celeste.Mod.Entities {
     /// <br></br>
     /// <seealso href="https://github.com/EverestAPI/Resources/wiki/Creating-Custom-Events#customevent-attribute">Read More.</seealso>
     /// </summary>
-    [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
+    [AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
     public class CustomEventAttribute : Attribute {
 
         /// <summary>
-        /// A list of unique identifiers for this Event.
+        /// A list of unique identifiers for this Event.<br/>
+        /// Follows the pattern "ID [= LoadMethodName]".
         /// </summary>
         public string[] IDs;
 
         /// <summary>
         /// Mark this entity as a Custom <see cref="CutsceneEntity"/> or other Event <see cref="Entity"/>.
         /// </summary>
-        /// <param name="ids">A list of unique identifiers for this Event.</param>
+        /// <param name="ids">
+        /// A list of unique identifiers for this Event.<br/>
+        /// Follows the pattern "ID [= LoadMethodName]".
+        /// </param>
         public CustomEventAttribute(params string[] ids) {
             IDs = ids;
         }

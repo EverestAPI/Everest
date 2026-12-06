@@ -129,7 +129,7 @@ namespace Celeste.Mod.UI {
 
                     Exception downloadException = null;
 
-                    foreach (string url in ModUpdaterHelper.GetAllMirrorUrls(update.URL)) {
+                    foreach (string url in ModUpdaterHelper.GetAllMirrorUrls(update)) {
                         try {
                             downloadException = null;
 
@@ -142,7 +142,7 @@ namespace Celeste.Mod.UI {
                             ModUpdaterHelper.VerifyChecksum(update, zipPath);
 
                             break; // out of the loop
-                        } catch (Exception e) when (e is WebException or TimeoutException or IOException) {
+                        } catch (Exception e) {
                             downloadException = e;
                             Logger.Warn("AutoModUpdater", $"Download from {url} failed, trying another mirror");
                             Logger.LogDetailed(e);

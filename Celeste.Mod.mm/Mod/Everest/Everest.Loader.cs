@@ -254,11 +254,6 @@ namespace Celeste.Mod {
             /// </summary>
             /// <param name="archive">The path to the mod .zip archive.</param>
             public static void LoadZip(string archive) {
-                if (!Flags.SupportRuntimeMods) {
-                    Logger.Warn("loader", "Loader disabled!");
-                    return;
-                }
-
                 if (!File.Exists(archive)) // Relative path? Let's just make it absolute.
                     archive = Path.Combine(PathMods, archive);
                 if (!File.Exists(archive)) { // It just doesn't exist.
@@ -360,11 +355,6 @@ namespace Celeste.Mod {
             /// </summary>
             /// <param name="dir">The path to the mod directory.</param>
             public static void LoadDir(string dir) {
-                if (!Flags.SupportRuntimeMods) {
-                    Logger.Warn("loader", "Loader disabled!");
-                    return;
-                }
-
                 if (!Directory.Exists(dir)) // Relative path?
                     dir = Path.Combine(PathMods, dir);
                 if (!Directory.Exists(dir)) { // It just doesn't exist.
@@ -449,11 +439,6 @@ namespace Celeste.Mod {
             /// <param name="meta">Metadata of the mod to load.</param>
             /// <param name="callback">Callback to be executed after the mod has been loaded. Executed immediately if meta == null.</param>
             public static void LoadModDelayed(EverestModuleMetadata meta, Action callback) {
-                if (!Flags.SupportRuntimeMods) {
-                    Logger.Warn("loader", "Loader disabled!");
-                    return;
-                }
-
                 if (meta == null) {
                     callback?.Invoke();
                     return;
@@ -495,11 +480,6 @@ namespace Celeste.Mod {
             /// <param name="meta">Metadata of the mod to load.</param>
             /// <returns>Whether the mod load was successful.</returns>
             public static bool LoadMod(EverestModuleMetadata meta) {
-                if (!Flags.SupportRuntimeMods) {
-                    Logger.Warn("loader", "Loader disabled!");
-                    return false;
-                }
-
                 if (meta == null)
                     return true;
 
@@ -534,11 +514,6 @@ namespace Celeste.Mod {
             /// <param name="meta">The mod metadata, preferably from the mod metadata.yaml file.</param>
             /// <param name="asm">The mod assembly, preferably relinked.</param>
             public static void LoadModAssembly(EverestModuleMetadata meta, Assembly asm) {
-                if (!Flags.SupportRuntimeMods) {
-                    Logger.Warn("loader", "Loader disabled!");
-                    return;
-                }
-
                 // Apply hackfixes
                 ApplyModHackfixes(meta, asm);
 
@@ -697,6 +672,14 @@ namespace Celeste.Mod {
                             patch_Level.EntityLoaders[id] = loader;
                         }
                     }
+
+                    foreach (AssociatedWithSidAttribute attrib in type.GetCustomAttributes<AssociatedWithSidAttribute>()) {
+                        foreach (string idFull in attrib.IDs) {
+                            string id = idFull.Trim();
+                            EntityRegistry.RegisterSidToTypeConnection(id, type);
+                        }
+                    }
+
                     // Register with the StrawberryRegistry all entities marked with RegisterStrawberryAttribute.
                     foreach (RegisterStrawberryAttribute attrib in type.GetCustomAttributes<RegisterStrawberryAttribute>()) {
                         List<string> names = new List<string>();
@@ -822,6 +805,53 @@ namespace Celeste.Mod {
                         }
                     }
 
+                    // Search for all Screen Wipes marked with the CustomWipeAttribute.
+                    foreach (CustomWipeAttribute attrib in type.GetCustomAttributes<CustomWipeAttribute>()) {
+                        foreach (string idFull in attrib.IDs) {
+                            string id;
+                            string genName;
+                            string[] split = idFull.Split('=');
+
+                            if (split.Length == 1) {
+                                id = split[0];
+                                genName = "Load";
+                            } else if (split.Length == 2) {
+                                id = split[0];
+                                genName = split[1];
+                            } else {
+                                Logger.Warn("core", $"Invalid number of custom wipe ID elements: {idFull} ({type.FullName})");
+                                continue;
+                            }
+
+                            id = id.Trim();
+                            genName = genName.Trim();
+
+                            Action<Scene, bool, Action> loader = null;
+
+                            ConstructorInfo ctor;
+                            MethodInfo gen;
+
+                            gen = type.GetMethod(genName, new Type[] { typeof(Scene), typeof(bool), typeof(Action) });
+                            if (gen != null && gen.IsStatic && gen.ReturnType.IsCompatible(typeof(ScreenWipe))) {
+                                loader = (scene, wipeIn, onComplete) => gen.Invoke(null, new object[] { scene, wipeIn, onComplete });
+                                goto RegisterWipeLoader;
+                            }
+
+                            ctor = type.GetConstructor(new Type[] { typeof(Scene), typeof(bool), typeof(Action) });
+                            if (ctor != null) {
+                                loader = (scene, wipeIn, onComplete) => ctor.Invoke(new object[] { scene, wipeIn, onComplete });
+                                goto RegisterWipeLoader;
+                            }
+
+                            RegisterWipeLoader:
+                            if (loader == null) {
+                                Logger.Warn("core", $"Found custom wipe without suitable constructor / {genName}(Scene, bool, Action): {id} ({type.FullName})");
+                                continue;
+                            }
+                            patch_AreaData.WipeLoaders[id] = loader;
+                        }
+                    }
+
                     // we already are in the overworld. Register new Ouis real quick!
                     if (Engine.Instance != null && Engine.Scene is Overworld overworld && typeof(Oui).IsAssignableFrom(type) && !type.IsAbstract) {
                         Logger.Verbose("core", $"Instantiating UI from {meta}: {type.FullName}");
@@ -840,7 +870,7 @@ namespace Celeste.Mod {
             /// </summary>
             /// <param name="meta">Metadata of the mod to reload.</param>
             public static void ReloadMod(EverestModuleMetadata meta) {
-                if (!Flags.SupportRuntimeMods || meta.AssemblyContext == null)
+                if (meta.AssemblyContext == null)
                     return;
 
                 QueuedTaskHelperV2.Do($"ReloadModAssembly: {meta.Name}", () => {
@@ -905,10 +935,6 @@ namespace Celeste.Mod {
             /// <param name="meta">The metadata of the mod listing the dependencies.</param>
             /// <returns>True if the dependencies have already been loaded by Everest, false otherwise.</returns>
             public static bool DependenciesLoaded(EverestModuleMetadata meta) {
-                if (!Flags.SupportRuntimeMods) {
-                    return false;
-                }
-
                 // enforce dependencies.
                 foreach (EverestModuleMetadata dep in meta.Dependencies)
                     if (!DependencyLoaded(dep))

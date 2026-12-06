@@ -6,17 +6,21 @@ namespace Celeste.Mod.Backdrops {
     /// <br></br>
     /// This Backdrop will be loaded when a matching ID is detected.
     /// </summary>
-    [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
+    [AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
     public class CustomBackdropAttribute : Attribute {
         /// <summary>
-        /// A list of unique identifiers for this Backdrop.
+        /// A list of unique identifiers for this Backdrop.<br/>
+        /// Follows the pattern "ID [= LoadMethodName]".
         /// </summary>
         public string[] IDs { get; }
 
         /// <summary>
         /// Marks this backdrop as a Custom <see cref="Backdrop"/>.
         /// </summary>
-        /// <param name="ids">A list of unique identifiers for this Backdrop.</param>
+        /// <param name="ids">
+        /// A list of unique identifiers for this Backdrop.<br/>
+        /// Follows the pattern "ID [= LoadMethodName]".
+        /// </param>
         public CustomBackdropAttribute(params string[] ids) {
             IDs = ids;
         }
