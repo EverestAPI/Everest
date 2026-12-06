@@ -62,11 +62,11 @@ namespace Celeste.Mod.UI {
         }
 
         public void RenderContent(Scene scene) {
-            if (!scene.Entities.HasVisibleEntities(TagsExt.SubHUD))
+            if (!scene.Entities.HasVisibleEntities(patch_Tags.SubHUD))
                 return;
 
             BeginRender(null, null);
-            scene.Entities.RenderOnly(TagsExt.SubHUD);
+            scene.Entities.RenderOnly(patch_Tags.SubHUD);
             EndRender();
         }
 
