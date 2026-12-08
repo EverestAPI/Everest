@@ -78,9 +78,10 @@ namespace Celeste.Mod.Core {
                 Logger.SetLogLevelFromSettings(logLevel.Key, logLevel.Value);
             }
 
-            if (Directory.Exists("LogHistory")) {
+            string logHistoryDir = Path.Combine(Everest.PathData, "LogHistory");
+            if (Directory.Exists(logHistoryDir)) {
                 int historyToKeep = Math.Max(Settings.LogHistoryCountToKeep, 0); // just in case someone tries to set the value to -42
-                List<string> files = Directory.GetFiles("LogHistory", "log_*.txt").ToList();
+                List<string> files = Directory.GetFiles(logHistoryDir, "log_*.txt").ToList();
                 files.Sort(new LogRotationHelper.OldestFirst());
                 int historyToDelete = files.Count - historyToKeep;
                 foreach (string file in files.Take(historyToDelete)) {
@@ -310,15 +311,17 @@ namespace Celeste.Mod.Core {
                     OuiModOptions.Instance.Overworld.Goto<OuiSoundTest>();
                 }));
 
-                menu.Insert(items.Count - 2, new TextMenu.Button(Dialog.Clean("modoptions_coremodule_versionlist")).Pressed(() => {
-                    OuiModOptions.Instance.Overworld.Goto<OuiVersionList>();
-                }));
+                if (!Everest.Updater.IsDisabled) {
+                    menu.Insert(items.Count - 2, new TextMenu.Button(Dialog.Clean("modoptions_coremodule_versionlist")).Pressed(() => {
+                        OuiModOptions.Instance.Overworld.Goto<OuiVersionList>();
+                    }));
 
-                TextMenu.Item setupLegacyRefBtn = new TextMenu.Button(Dialog.Clean("modoptions_coremodule_legacyref")).Pressed(() => {
-                    Everest.Updater.UpdateLegacyRef(OuiModOptions.Instance.Overworld.Goto<OuiLoggedProgress>());
-                });
-                menu.Insert(items.Count - 2, setupLegacyRefBtn);
-                setupLegacyRefBtn.AddDescription(menu, Dialog.Clean("modoptions_coremodule_legacyref_descr"));
+                    TextMenu.Item setupLegacyRefBtn = new TextMenu.Button(Dialog.Clean("modoptions_coremodule_legacyref")).Pressed(() => {
+                        Everest.Updater.UpdateLegacyRef(OuiModOptions.Instance.Overworld.Goto<OuiLoggedProgress>());
+                    });
+                    menu.Insert(items.Count - 2, setupLegacyRefBtn);
+                    setupLegacyRefBtn.AddDescription(menu, Dialog.Clean("modoptions_coremodule_legacyref_descr"));
+                }
 
                 menu.Insert(items.Count - 2, new TextMenu.Button(Dialog.Clean("modoptions_coremodule_modupdates")).Pressed(() => {
                     OuiModOptions.Instance.Overworld.Goto<OuiModUpdateList>();

@@ -161,7 +161,7 @@ namespace Celeste.Mod.UI {
 
             // Choose a backup file name
             string backupBaseName = $"log_{DateTime.Now:yyyyMMdd_HHmmss}";
-            string backupPath = Path.Combine(Everest.PathGame, "CrashLogs", $"{backupBaseName}.txt");
+            string backupPath = Path.Combine(Everest.PathData, "CrashLogs", $"{backupBaseName}.txt");
             for (int idx = 2; File.Exists(backupPath); idx++)
                 backupPath = Path.Combine(Path.GetDirectoryName(backupPath), $"{backupBaseName}_{idx}.txt");
 

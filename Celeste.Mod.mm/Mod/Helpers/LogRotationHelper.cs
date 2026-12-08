@@ -27,7 +27,7 @@ namespace Celeste.Mod.Helpers {
 
         public static string GetFileNameByDate(DateTime date) {
             string fileNameWithoutExtension = $"log_{date:yyyyMMdd_HHmmss}";
-            List<string> sameDateFiles = Directory.GetFiles("LogHistory", fileNameWithoutExtension + "*.txt").ToList();
+            List<string> sameDateFiles = Directory.GetFiles(Path.Combine(Everest.PathData, "LogHistory"), fileNameWithoutExtension + "*.txt").ToList();
             if (sameDateFiles.Count == 0) {
                 // index is not needed if there are no files with same date
                 return fileNameWithoutExtension + ".txt";

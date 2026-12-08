@@ -55,10 +55,9 @@ namespace Celeste.Mod {
                                 Logger.Warn("relinker", $"Found unexpected mod assembly {name}!");
 
                                 // Remap XYZ.mm.dll to XYZ.dll, if it exists
-                                relinkedPath = name.Substring(0, modAsmName.Length - 3);
-                                string pathRelinked = Path.Combine(PathGame, relinkedPath + ".dll");    
-                                if (File.Exists(pathRelinked))
-                                    Logger.Info("relinker", $"-> remapping to {Path.GetFileName(pathRelinked)}");
+                                relinkedPath = Path.Combine(PathGame, name.Substring(0, modAsmName.Length - 3) + ".dll");    
+                                if (File.Exists(relinkedPath))
+                                    Logger.Info("relinker", $"-> remapping to {Path.GetFileName(relinkedPath)}");
                                 else {
                                     Logger.Info("relinker", $"-> couldn't remap, ignoring...");
                                     continue;
@@ -250,7 +249,7 @@ namespace Celeste.Mod {
                             temporaryASM = true;
 
                             long stamp = DateTime.Now.Ticks / TimeSpan.TicksPerMillisecond;
-                            tmpOutPath = Path.Combine(Path.GetTempPath(), $"Everest.Relinked.{Path.GetFileNameWithoutExtension(outPath)}.{stamp}.dll");
+                            tmpOutPath = Path.Combine(PathTmp, $"Everest.Relinked.{Path.GetFileNameWithoutExtension(outPath)}.{stamp}.dll");
 
                             modder.Module.Name += "." + stamp;
                             modder.Module.Assembly.Name.Name += "." + stamp;
@@ -266,7 +265,7 @@ namespace Celeste.Mod {
 
                 // Try to load the assembly and the module definition
                 try {
-                    return meta.AssemblyContext.LoadRelinkedAssembly(outPath);
+                    return meta.AssemblyContext.LoadRelinkedAssembly(tmpOutPath ?? outPath);
                 } catch (Exception e) {
                     Logger.Warn("relinker", $"Failed loading relinked assembly {meta} - {asmname}");
                     Logger.LogDetailed(e);

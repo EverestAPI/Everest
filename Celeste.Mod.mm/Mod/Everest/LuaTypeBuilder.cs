@@ -22,7 +22,7 @@ namespace Celeste.Mod {
             Stream stream = null;
             string text;
             try {
-                string pathOverride = Path.Combine(PathEverest, "typebuilder.lua");
+                string pathOverride = Path.Combine(PathData, "typebuilder.lua");
                 if (File.Exists(pathOverride)) {
                     Logger.Info("Everest.LuaTypeBuilder", "Found external Lua typebuilder script.");
                     stream = new FileStream(pathOverride, FileMode.Open, FileAccess.Read);

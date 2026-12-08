@@ -89,7 +89,7 @@ namespace Celeste.Mod.UI {
 
                 // ignore the Cache folder
                 string file = Path.GetFileName(files[i]);
-                if (file == "Cache")
+                if (files[i] == Everest.Loader.PathCache)
                     continue;
 
                 // check if we didn't already load it, if not do it now
@@ -301,7 +301,7 @@ namespace Celeste.Mod.UI {
                     headerInserted = false;
                     for (int i = 0; i < files.Length; i++) {
                         string file = Path.GetFileName(files[i]);
-                        if (file != "Cache") {
+                        if (files[i] != Everest.Loader.PathCache) {
                             if (!headerInserted) {
                                 menu.Add(new patch_TextMenu.patch_SubHeader(Dialog.Clean("MODOPTIONS_MODTOGGLE_DIRECTORIES")));
                                 headerInserted = true;
