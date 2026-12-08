@@ -41,7 +41,7 @@ namespace Celeste.Mod {
 
             try {
                 splashProcess = new Process {
-                    StartInfo = new ProcessStartInfo(Path.Combine(".", "EverestSplash",
+                    StartInfo = new ProcessStartInfo(Path.Combine(Everest.PathGame, "EverestSplash",
                             RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
                                 ? RuntimeInformation.OSArchitecture == Architecture.X64
                                     ? "EverestSplash-win64.exe"
@@ -70,14 +70,15 @@ namespace Celeste.Mod {
                     Logger.Error("EverestSplash", data.Data);
                 };
                 
-                // Dirty fix: really make sure the splash is executable on *nix
-                if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux) ||
-                    RuntimeInformation.IsOSPlatform(OSPlatform.OSX)) {
-                    Process chmod = Process.Start(new ProcessStartInfo("chmod", $"u+x \"{splashProcess.StartInfo.FileName}\""));
-                    if (chmod == null) Logger.Error("EverestSplash", "Could not chmod splash!");
-                    chmod?.WaitForExit();
-                    if (chmod?.ExitCode != 0)
-                        Logger.Error("EverestSplash", "Chmod failed for the splash!");
+                // Make sure the splash is executable on *nix
+                if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux) || RuntimeInformation.IsOSPlatform(OSPlatform.OSX)) {
+                    try {
+                        UnixFileMode fileMode = File.GetUnixFileMode(splashProcess.StartInfo.FileName);
+                        if (!fileMode.HasFlag(UnixFileMode.UserExecute))
+                            File.SetUnixFileMode(splashProcess.StartInfo.FileName, fileMode | UnixFileMode.UserExecute);
+                    } catch (Exception err) {
+                        Logger.Error("EverestSplash", $"Failed to make the splash executable: {err}");
+                    }
                 }
 
                 splashProcess.Start();

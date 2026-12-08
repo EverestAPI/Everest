@@ -38,7 +38,7 @@ namespace Monocle {
             } else if (!platform.Equals("Windows")) {
                 return Path.Combine(SDL.SDL_GetPrefPath(null, "Celeste"), "errorLog.txt");
             }
-            return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "errorLog.txt");
+            return Path.Combine(Everest.PathData, "errorLog.txt");
         }
 
         public static extern void orig_Write(Exception e);

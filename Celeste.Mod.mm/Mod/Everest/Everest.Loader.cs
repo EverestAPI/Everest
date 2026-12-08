@@ -114,8 +114,8 @@ namespace Celeste.Mod {
             }
 
             internal static void LoadAuto() {
-                Directory.CreateDirectory(PathMods = Path.Combine(PathEverest, "Mods"));
-                Directory.CreateDirectory(PathCache = Path.Combine(PathMods, "Cache"));
+                Directory.CreateDirectory(PathMods = NormalizePath(Environment.GetEnvironmentVariable("EVEREST_MODDIR")) ?? Path.Combine(PathData, "Mods"));
+                Directory.CreateDirectory(PathCache = NormalizePath(Environment.GetEnvironmentVariable("EVEREST_MODCACHE")) ?? Path.Combine(PathMods, "Cache"));
 
                 PathBlacklist = Path.Combine(PathMods, "blacklist.txt");
                 if (File.Exists(PathBlacklist)) {
@@ -187,9 +187,10 @@ namespace Celeste.Mod {
                    
                 string[] dirs = Directory
                     .GetDirectories(PathMods)
+                    .Where(p => p != PathCache)
                     .OrderBy(f => f) //Prevent inode loading jank
                     .Select(Path.GetFileName)
-                    .Where(file => file != "Cache" && ShouldLoadFile(file))
+                    .Where(ShouldLoadFile)
                     .ToArray();
 
                 EverestSplashHandler.SetSplashLoadingModCount(files.Length + dirs.Length);
@@ -254,8 +255,8 @@ namespace Celeste.Mod {
             /// </summary>
             /// <param name="archive">The path to the mod .zip archive.</param>
             public static void LoadZip(string archive) {
-                if (!File.Exists(archive)) // Relative path? Let's just make it absolute.
-                    archive = Path.Combine(PathMods, archive);
+                if (!Path.IsPathFullyQualified(archive)) // Relative path? Let's just make it absolute.
+                    archive = Path.GetFullPath(archive, basePath: PathMods);
                 if (!File.Exists(archive)) { // It just doesn't exist.
                     EverestSplashHandler.IncreaseLoadedModCount(null); // Increase the splash count anyway, since it was detected as an entry
                     return;
@@ -355,8 +356,8 @@ namespace Celeste.Mod {
             /// </summary>
             /// <param name="dir">The path to the mod directory.</param>
             public static void LoadDir(string dir) {
-                if (!Directory.Exists(dir)) // Relative path?
-                    dir = Path.Combine(PathMods, dir);
+                if (!Path.IsPathFullyQualified(dir)) // Relative path?
+                    dir =  Path.GetFullPath(dir, basePath: PathMods);
                 if (!Directory.Exists(dir)) { // It just doesn't exist.
                     EverestSplashHandler.IncreaseLoadedModCount(null); // Increase the splash count anyway, since it was detected as an entry
                     return;

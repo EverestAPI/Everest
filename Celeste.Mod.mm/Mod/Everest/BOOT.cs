@@ -36,11 +36,11 @@ namespace Celeste.Mod {
                 Thread.CurrentThread.CurrentCulture = CultureInfo.InvariantCulture;
                 Thread.CurrentThread.CurrentUICulture = CultureInfo.InvariantCulture;
 
-                string everestPath = typeof(Celeste).Assembly.Location;
-
                 // Launching Celeste.exe from a shortcut can sometimes set cwd to System32 on Windows.
                 if (Environment.OSVersion.Platform == PlatformID.Win32NT)
-                    Environment.CurrentDirectory = Path.GetDirectoryName(everestPath);
+                    Environment.CurrentDirectory = Path.GetDirectoryName(typeof(Celeste).Assembly.Location);
+
+                Everest.SetupPaths();
 
                 // Required for native libs to be properly picked up
                 SetupNativeLibPaths();
@@ -120,7 +120,7 @@ namespace Celeste.Mod {
                     Console.WriteLine("Enabling D3D11 exclusive fullscreen support");
 
                 // Start vanilla if instructed to
-                string vanillaDummy = Path.Combine(Path.GetDirectoryName(everestPath), "nextLaunchIsVanilla.txt");
+                string vanillaDummy = Path.Combine(Everest.PathData, "nextLaunchIsVanilla.txt");
                 if (File.Exists(vanillaDummy) || args.Contains("--vanilla")) {
                     File.Delete(vanillaDummy);
                     StartVanilla();
@@ -226,7 +226,7 @@ namespace Celeste.Mod {
                 // </rant>
                 // - Snip
                 OldPath = Environment.GetEnvironmentVariable("PATH");
-                string everestLibPath = Path.Combine(AppContext.BaseDirectory, $"lib64-win-{(Environment.Is64BitProcess ? "x64" : "x86")}");
+                string everestLibPath = Path.Combine(Everest.PathGame, $"lib64-win-{(Environment.Is64BitProcess ? "x64" : "x86")}");
                 Environment.SetEnvironmentVariable("PATH", $"{OldPath}{Path.PathSeparator}{everestLibPath}");
 
                 // Register an unmanaged DLL resolver so that we can take redirect fmod.dll to fmod64.dll
@@ -237,9 +237,9 @@ namespace Celeste.Mod {
                     return NativeLibrary.Load("fmod64.dll");
                 };
             } else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
-                EnsureLibPathEnvVarSet("LD_LIBRARY_PATH", Path.Combine(AppContext.BaseDirectory, "lib64-linux"));
+                EnsureLibPathEnvVarSet("LD_LIBRARY_PATH", Path.Combine(Everest.PathGame, "lib64-linux"));
             else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
-                EnsureLibPathEnvVarSet("DYLD_LIBRARY_PATH", Path.Combine(AppContext.BaseDirectory, "lib64-osx"));
+                EnsureLibPathEnvVarSet("DYLD_LIBRARY_PATH", Path.Combine(Everest.PathGame, "lib64-osx"));
 
             // If we got here without restarting the process, restart it now if required
             if (didApplySteamSIPHack) {
@@ -251,7 +251,7 @@ namespace Celeste.Mod {
         }
 
         public static Process StartCelesteProcess(string gameDir = null, bool clearFNAEnv = true) {
-            gameDir ??= AppContext.BaseDirectory;
+            gameDir ??= Everest.PathGame;
 
             Process game = new Process();
 
@@ -290,7 +290,7 @@ namespace Celeste.Mod {
                 Environment.SetEnvironmentVariable("DYLD_LIBRARY_PATH", null);
             
             // Don't clear FNA vars to preserve FNA compat mode
-            StartCelesteProcess(Path.Combine(AppContext.BaseDirectory, "orig"), clearFNAEnv: false);
+            StartCelesteProcess(Path.Combine(Everest.PathGame, "orig"), clearFNAEnv: false);
         }
 
     }

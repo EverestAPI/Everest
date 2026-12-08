@@ -12,6 +12,7 @@ using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -81,9 +82,14 @@ namespace Celeste.Mod {
         internal static List<EverestModule> _Modules = new List<EverestModule>();
 
         /// <summary>
-        /// The path to the directory holding Celeste.exe
+        /// The path to the directory holding Celeste.exe / Celeste.dll. Treat this directory as read only!
         /// </summary>
         public static string PathGame { get; internal set; }
+
+        /// <summary>
+        /// Path to Everest's data directory, used to store various mutable files. Defaults to the game directory.
+        /// </summary>
+        public static string PathData { get; internal set; }
 
         /// <summary>
         /// The path to the directory holding temporary files.
@@ -105,10 +111,9 @@ namespace Celeste.Mod {
         /// </summary>
         public static bool XDGPaths { get; internal set; }
 
-        /// <summary>
-        /// Path to Everest base location. Defaults to the game directory.
-        /// </summary>
-        public static string PathEverest { get; internal set; }
+        [Obsolete("renamed to PathData")]
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public static string PathEverest => PathData;
 
         /// <summary>
         /// Whether save files and settings are shared with the "restart into vanilla" install.
@@ -266,6 +271,39 @@ namespace Celeste.Mod {
             SystemMemoryMB = (float) GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 1024 / 1024;
         }
 
+        internal static void SetupPaths() {
+            PathGame = Path.GetDirectoryName(typeof(Celeste).Assembly.Location);
+
+            if (NormalizePath(Environment.GetEnvironmentVariable("EVEREST_DATA_DIR")) is string dataPath) {
+                XDGPaths = false;
+                PathData = dataPath;
+            } else if (!File.Exists(Path.Combine(PathGame, "EverestXDGFlag"))) {
+                XDGPaths = false;
+                PathData = PathGame;
+            } else {
+                XDGPaths = true;
+                PathData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Everest");
+            }
+            Directory.CreateDirectory(PathData);
+
+            if (NormalizePath(Environment.GetEnvironmentVariable("EVEREST_TMPDIR")) is string tmpDir) {
+                PathTmp = tmpDir;
+            } else {
+                PathTmp = Directory.CreateTempSubdirectory("EverestTmp").FullName;
+                AppDomain.CurrentDomain.ProcessExit += (_, _) => {
+                    try {
+                        // Scary call, and I don't want to accidentally pull a Steam and end up in a Kevin Fang video ._.
+                        if (NormalizePath(Path.GetDirectoryName(PathTmp)) == NormalizePath(Path.GetTempPath()) && Path.GetFileName(PathTmp).StartsWith("EverestTmp"))
+                            Directory.Delete(PathTmp, true);
+                    } catch (Exception err) {
+                        // This late the Logger probably doesn't work anymore
+                        Console.Error.WriteLine($"Failed to clean up temporary directory: {err}");
+                    }
+                };
+            }
+        }
+        internal static string NormalizePath(string path) => !string.IsNullOrEmpty(path) ? Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)) : null;
+
         internal static void ParseArgs(string[] args) {
             // Expose the arguments to all other mods in a read-only collection.
             Args = new ReadOnlyCollection<string>(args);
@@ -284,9 +322,7 @@ namespace Celeste.Mod {
                     Logger.Info("Everest", "Waiting for debugger to attach...");
                     while (!Debugger.IsAttached) { }
                     Logger.Info("Everest", "Debugger attached");
-                }
-
-                else if (arg == "--dump")
+                } else if (arg == "--dump")
                     Content.DumpOnLoad = true;
                 else if (arg == "--dump-all")
                     Content._DumpAll = true;
@@ -300,13 +336,9 @@ namespace Celeste.Mod {
                 else if (arg == "--loglevel" && queue.Count >= 1) {
                     if (Enum.TryParse(queue.Dequeue(), ignoreCase: true, out LogLevel level))
                         Logger.SetLogLevelFromSettings("", level);
-                }
-
-                else if (arg == "--use-scancodes") {
+                } else if (arg == "--use-scancodes") {
                     Environment.SetEnvironmentVariable("FNA_KEYBOARD_USE_SCANCODES", "1");
-                }
-                
-                else if (arg == "--no-game-checksum")
+                } else if (arg == "--no-game-checksum")
                     Relinker.SkipGameChecksum = true;
             }
         }
@@ -320,9 +352,6 @@ namespace Celeste.Mod {
 
             // enable TLS 1.2 to fix connecting to everestapi.github.io
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-
-            PathGame = Path.GetDirectoryName(typeof(Celeste).Assembly.Location);
-            PathTmp = Environment.GetEnvironmentVariable("EVEREST_TMPDIR") ?? PathGame;
 
             // .NET hates it when strong-named dependencies get updated.
             AppDomain.CurrentDomain.AssemblyResolve += (asmSender, asmArgs) => {
@@ -350,19 +379,9 @@ namespace Celeste.Mod {
             Assembly.Load("Newtonsoft.Json");
             Assembly.Load("Jdenticon");
 
-            if (!File.Exists(Path.Combine(PathGame, "EverestXDGFlag"))) {
-                XDGPaths = false;
-                PathEverest = PathGame;
-            } else {
-                XDGPaths = true;
-                string dataDir = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                Directory.CreateDirectory(PathEverest = Path.Combine(dataDir, "Everest"));
-                Directory.CreateDirectory(Path.Combine(dataDir, "Everest", "Mods")); // Make sure it exists before content gets initialized
-            }
-
             // Old versions of Everest have used a separate ModSettings folder.
-            string modSettingsOld = Path.Combine(PathEverest, "ModSettings");
-            string modSettingsRIP = Path.Combine(PathEverest, "ModSettings-OBSOLETE");
+            string modSettingsOld = Path.Combine(PathData, "ModSettings");
+            string modSettingsRIP = Path.Combine(PathData, "ModSettings-OBSOLETE");
             if (Directory.Exists(modSettingsOld) || Directory.Exists(modSettingsRIP)) {
                 Logger.Warn("core", "THE ModSettings FOLDER IS OBSOLETE AND WILL NO LONGER BE USED!");
                 if (Directory.Exists(modSettingsOld) && !Directory.Exists(modSettingsRIP))
@@ -456,7 +475,7 @@ namespace Celeste.Mod {
             Loader.LoadAuto();
 
             // Load stray .bins afterwards.
-            Content.Crawl(new MapBinsInModsModContent(Path.Combine(PathEverest, "Mods")));
+            Content.Crawl(new MapBinsInModsModContent(Loader.PathMods));
 
             // Also let all mods parse the arguments.
             Queue<string> args = new Queue<string>(Args);
@@ -499,9 +518,9 @@ namespace Celeste.Mod {
 
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
                 DirectoryInfo vanillaSavesDir = new DirectoryInfo(Path.Combine(PathGame, "orig", "Saves"));
-                ShareVanillaSaveFiles = vanillaSavesDir.Exists && vanillaSavesDir.LinkTarget != null;
+                ShareVanillaSaveFiles = vanillaSavesDir.Exists && NormalizePath(vanillaSavesDir.ResolveLinkTarget(false)?.FullName) == NormalizePath(patch_UserIO.GetSavePath("Saves"));
             } else
-                ShareVanillaSaveFiles = true;
+                ShareVanillaSaveFiles = string.IsNullOrEmpty(Environment.GetEnvironmentVariable("EVEREST_SAVEPATH"));
 
             AutoSplitter.Init();
 

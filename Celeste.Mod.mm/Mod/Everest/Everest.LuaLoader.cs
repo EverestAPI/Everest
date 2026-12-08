@@ -27,7 +27,7 @@ namespace Celeste.Mod {
                 Stream stream = null;
                 string text;
                 try {
-                    string pathOverride = Path.Combine(PathEverest, "boot.lua");
+                    string pathOverride = Path.Combine(PathData, "boot.lua");
                     if (File.Exists(pathOverride)) {
                         Logger.Info("Everest.LuaLoader", "Found external Lua boot script.");
                         stream = new FileStream(pathOverride, FileMode.Open, FileAccess.Read);

@@ -189,8 +189,22 @@ namespace Celeste.Mod {
                 },
             };
 
+            public static bool IsDisabled { get; internal set; }
+
             internal static Task _VersionListRequestTask;
             public static Task RequestAll() {
+                if (IsDisabled) return Task.CompletedTask;
+
+                if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("EVEREST_DISABLE_UPDATER"))) {
+                    Logger.Warn("updater", "Everest updater has been disabled via the EVEREST_DISABLE_UPDATER killswitch");
+                    IsDisabled = true;
+                    return Task.CompletedTask;
+                } else if (File.GetAttributes(Path.Join(PathGame, "Celeste.dll")).HasFlag(FileAttributes.ReadOnly)) {
+                    Logger.Warn("updater", "Everest updater has been disabled because the game installation is readonly");
+                    IsDisabled = true;
+                    return Task.CompletedTask;
+                }
+
                 Task[] tasks = new Task[Sources.Count];
                 for (int i = 0; i < tasks.Length; i++) {
                     tasks[i] = Sources[i].Request();
@@ -472,14 +486,14 @@ namespace Celeste.Mod {
                 // Last line printed on error.
                 string errorHint = $"\n{Dialog.Clean("EVERESTUPDATER_ERRORHINT1")}\n{Dialog.Clean("EVERESTUPDATER_ERRORHINT2")}\n{Dialog.Clean("EVERESTUPDATER_ERRORHINT3")}";
 
-                string zipPath = Path.Combine(installTarget, "everest-update.zip");
+                string tmpZipPath = Path.Combine(PathTmp, "everest-update.zip");
                 string extractedPath = isUpdate ? Path.Combine(installTarget, "everest-update") : installTarget;
 
                 progress.LogLine(string.Format(Dialog.Get("EVERESTUPDATER_UPDATING"), version.Name, version.Source.Name.DialogClean(), version.URL));
 
                 progress.LogLine(Dialog.Clean("EVERESTUPDATER_DOWNLOADING"));
                 try {
-                    DownloadFileWithProgress(version.URL, zipPath, (position, length, speed) => {
+                    DownloadFileWithProgress(version.URL, tmpZipPath, (position, length, speed) => {
                         if (length > 0) {
                             progress.Lines[progress.Lines.Count - 1] =
                                 $"{Dialog.Clean("EVERESTUPDATER_DOWNLOADING_PROGRESS")} {((int) Math.Floor(100D * (position / (double) length)))}% @ {speed} KiB/s";
@@ -510,7 +524,7 @@ namespace Celeste.Mod {
                         Directory.Delete(extractedPath, true);
 
                     // Don't use zip.ExtractAll because we want to keep track of the progress.
-                    using (ZipArchive zip = ZipFile.OpenRead(zipPath)) {
+                    using (ZipArchive zip = ZipFile.OpenRead(tmpZipPath)) {
                         progress.LogLine($"{zip.Entries.Count} {Dialog.Clean("EVERESTUPDATER_ZIPENTRIES")}");
                         progress.Progress = 0;
                         progress.ProgressMax = zip.Entries.Count;

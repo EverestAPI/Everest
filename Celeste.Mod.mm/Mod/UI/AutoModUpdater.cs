@@ -94,7 +94,7 @@ namespace Celeste.Mod.UI {
             int currentlyUpdatedModIndex = 1;
 
             // this is common to all mods.
-            string zipPath = Path.Combine(Everest.PathGame, "mod-update.zip");
+            string zipPath = Path.Combine(Everest.PathTmp, "mod-update.zip");
 
             bool restartRequired = false;
             bool failuresOccured = false;

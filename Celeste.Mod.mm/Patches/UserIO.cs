@@ -33,9 +33,8 @@ namespace Celeste {
         [MonoModIgnore]
         public static bool Saving { get; private set; }
 
-        private static string GetSavePath(string dir) {
-            string env = Environment.GetEnvironmentVariable("EVEREST_SAVEPATH");
-            if (!string.IsNullOrEmpty(env))
+        internal static string GetSavePath(string dir) {
+            if (Everest.NormalizePath(Environment.GetEnvironmentVariable("EVEREST_SAVEPATH")) is string env)
                 return Path.Combine(env, dir);
 
             try {
@@ -53,9 +52,9 @@ namespace Celeste {
                         return Path.Combine(home, "Library/Application Support/Celeste/" + dir);
                 }
                 
-                return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, dir);
+                return Path.Combine(Everest.PathData, dir);
             } catch (NotSupportedException) {
-                return Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location), dir);
+                return Path.Combine(Everest.PathData, dir);
             }
         }
 

@@ -128,6 +128,12 @@ namespace MiniInstaller {
 
                 Directory.Delete(Globals.PathMiniInstallerWorkspace, recursive: true);
 
+                // Setup the XNA/FNA build marker
+                string fnaMarker = Path.Combine(Globals.PathGame, "BuildIsFNA.txt");
+                string xnaMarker = Path.Combine(Globals.PathGame, "BuildIsXNA.txt");
+                if (File.Exists(xnaMarker)) File.Delete(xnaMarker);
+                if (!File.Exists(fnaMarker)) File.WriteAllText(fnaMarker, "");
+
                 // If we're updating, start the game. Otherwise, close the window.
                 if (Globals.PathUpdate != null) {
                     InGameUpdaterHelper.StartGame();

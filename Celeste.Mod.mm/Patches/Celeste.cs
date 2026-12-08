@@ -44,24 +44,16 @@ namespace Celeste {
                 Thread.CurrentThread.Name = "Main Thread";
             }
 
-            // we assume FNA since Everest Core.
-            string correctFile = "BuildIsFNA.txt";
-            string wrongFile = "BuildIsXNA.txt";
-            if (File.Exists(wrongFile))
-                File.Delete(wrongFile);
-            if (!File.Exists(correctFile))
-                File.WriteAllText(correctFile, "");
-
-            if (File.Exists("everest-launch.txt")) {
+            if (File.Exists(Path.Combine(Everest.PathData, "everest-launch.txt"))) {
                 args =
-                    File.ReadAllLines("everest-launch.txt")
+                    File.ReadAllLines(Path.Combine(Everest.PathData, "everest-launch.txt"))
                     .Select(l => l.Trim())
                     .Where(l => !l.StartsWith("#"))
                     .SelectMany(l => l.Split(' '))
                     .Concat(args)
                     .ToArray();
             } else {
-                using (StreamWriter writer = File.CreateText("everest-launch.txt")) {
+                using (StreamWriter writer = File.CreateText(Path.Combine(Everest.PathData, "everest-launch.txt"))) {
                     writer.WriteLine("# Add any Everest launch flags here.");
                     writer.WriteLine("# Lines starting with # are ignored.");
                     writer.WriteLine("# All options here are disabled by default.");
@@ -76,8 +68,8 @@ namespace Celeste {
                     writer.WriteLine("# Change default log level (verbose will print all logs).");
                     writer.WriteLine("#--loglevel verbose");
 
-                    if (File.Exists("launch.txt")) {
-                        using (StreamReader reader = File.OpenText("launch.txt")) {
+                    if (File.Exists(Path.Combine(Everest.PathData, "launch.txt"))) {
+                        using (StreamReader reader = File.OpenText(Path.Combine(Everest.PathData, "launch.txt"))) {
                             writer.WriteLine();
                             writer.WriteLine();
                             writer.WriteLine("# The following options are migrated from the old launch.txt and force-disabled.");
@@ -89,13 +81,13 @@ namespace Celeste {
                                 writer.WriteLine(line);
                             }
                         }
-                        File.Delete("launch.txt");
+                        File.Delete(Path.Combine(Everest.PathData, "launch.txt"));
                     }
                 }
             }
 
-            if (File.Exists("everest-env.txt")) {
-                foreach (string line in File.ReadAllLines("everest-env.txt")) {
+            if (File.Exists(Path.Combine(Everest.PathData, "everest-env.txt"))) {
+                foreach (string line in File.ReadAllLines(Path.Combine(Everest.PathData, "everest-env.txt"))) {
                     if (line.StartsWith("#"))
                         continue;
 
@@ -144,19 +136,24 @@ namespace Celeste {
             string logfile = Environment.GetEnvironmentVariable("EVEREST_LOG_FILENAME") ?? "log.txt";
 
             // Only applying log rotation on default name, feel free to improve LogRotationHelper to deal with custom log file names...
-            if (logfile == "log.txt" && File.Exists("log.txt")) {
-                if (new FileInfo("log.txt").Length > 0) {
-                    // move the old log.txt to the LogHistory folder.
-                    // note that the cleanup will only be done when the core module is loaded: the settings aren't even loaded right now,
-                    // so we don't know how many files we should keep.
-                    if (!Directory.Exists("LogHistory")) {
-                        Directory.CreateDirectory("LogHistory");
+            if (logfile == "log.txt") {
+                Everest.PathLog = Path.Combine(Everest.PathData, logfile);
+
+                if (File.Exists(Everest.PathLog)) {
+                    if (new FileInfo(Everest.PathLog).Length > 0) {
+                        // move the old log.txt to the LogHistory folder.
+                        // note that the cleanup will only be done when the core module is loaded: the settings aren't even loaded right now,
+                        // so we don't know how many files we should keep.
+                        string logHistory = Path.Combine(Everest.PathData, "LogHistory");
+                        if (!Directory.Exists(logHistory)) {
+                            Directory.CreateDirectory(logHistory);
+                        }
+                        File.Move(Everest.PathLog, Path.Combine(logHistory, LogRotationHelper.GetFileNameByDate(File.GetLastWriteTime(Everest.PathLog))));
+                    } else {
+                        // log is empty! (this actually happens more often than you'd think, because of Steam re-opening Celeste)
+                        // just delete it.
+                        File.Delete(Everest.PathLog);
                     }
-                    File.Move("log.txt", Path.Combine("LogHistory", LogRotationHelper.GetFileNameByDate(File.GetLastWriteTime("log.txt"))));
-                } else {
-                    // log is empty! (this actually happens more often than you'd think, because of Steam re-opening Celeste)
-                    // just delete it.
-                    File.Delete("log.txt");
                 }
             } else {
                 // check if log filename is allowed
@@ -180,11 +177,11 @@ namespace Celeste {
 
                 if (!logfile.EndsWith(".txt"))
                     logfile += ".txt";
+
+                Everest.PathLog = Path.Combine(Everest.PathData, logfile);
             }
 
-            Everest.PathLog = logfile;
-
-            using (Stream fileStream = new FileStream(logfile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete))
+            using (Stream fileStream = new FileStream(Everest.PathLog, FileMode.OpenOrCreate, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete))
             using (StreamWriter fileWriter = new StreamWriter(fileStream, Console.OutputEncoding))
             using (LogWriter logWriter = new LogWriter(Console.Out, Console.Error, fileWriter)) {
                 Logger.outWriter = logWriter.STDOUT.Stream;
@@ -203,7 +200,7 @@ namespace Celeste {
             AppDomain.CurrentDomain.UnhandledException += UnhandledExceptionHandler;
 
             // Get the splash up and running asap
-            if (!Everest.Flags.IsHeadless && !args.Contains("--disable-splash") && File.Exists(Path.Combine(".", "EverestSplash", "EverestSplash.dll"))) {
+            if (!Everest.Flags.IsHeadless && !args.Contains("--disable-splash") && File.Exists(Path.Combine(Everest.PathGame, "EverestSplash", "EverestSplash.dll"))) {
                 string targetRenderer = "";
                 for (int i = 0; i < args.Length; i++) { // The splash will use the same renderer as fna
                     if (args[i] == "--graphics" && args.Length > i + 1) {
