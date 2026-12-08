@@ -104,7 +104,7 @@ namespace Celeste.Mod {
 
             // Temporary fallback to help migrate settings from their old location.
             if (!File.Exists(path))
-                path = Path.Combine(Everest.PathEverest, "ModSettings-OBSOLETE", Metadata.Name + ".yaml");
+                path = Path.Combine(Everest.PathData, "ModSettings-OBSOLETE", Metadata.Name + ".yaml");
 
             if (!File.Exists(path))
                 return;
