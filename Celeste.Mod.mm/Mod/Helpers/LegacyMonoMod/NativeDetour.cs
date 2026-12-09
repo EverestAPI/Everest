@@ -80,7 +80,7 @@ namespace Celeste.Mod.Helpers.LegacyMonoMod {
             => throw new NotSupportedException("This *evil* constructor is no longer supported");
 
         public LegacyNativeDetour(MethodBase from, MethodBase to, ref LegacyNativeDetourConfig config)
-            : this(from, PlatformTriple.Current.GetRealDetourTarget(from, to), from.Pin().GetNativeStart(), PlatformTriple.Current.GetRealDetourTarget(from, to).GetNativeStart(), ref config) {
+            : this(from, PlatformTriple.Current.GetRealDetourTarget(from, to, AbiArgumentMap.Identity), from.Pin().GetNativeStart(), PlatformTriple.Current.GetRealDetourTarget(from, to, AbiArgumentMap.Identity).GetNativeStart(), ref config) {
             _Pinned.Add(from);
             _Pinned.Add(to);
         }

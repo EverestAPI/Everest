@@ -33,7 +33,7 @@ namespace NETCoreifier {
                 ConvertToNetCore(module);
 
                 // Write the converted module
-                module.Write(outputAsm ?? inputAsm, new WriterParameters() { WriteSymbols = readerParams.ReadSymbols });
+                module.Write(outputAsm ?? inputAsm, new WriterParameters() { WriteSymbols = readerParams.ReadSymbols, SymbolWriterProvider = new PortablePdbWriterProvider() });
             } finally {
                 module?.Dispose();
             }
