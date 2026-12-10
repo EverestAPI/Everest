@@ -136,7 +136,7 @@ namespace Celeste.Mod.Helpers.LegacyMonoMod {
 
             Method = from;
             Target = to;
-            TargetReal = PlatformTriple.Current.GetRealDetourTarget(from, to);
+            TargetReal = PlatformTriple.Current.GetRealDetourTarget(from, to, AbiArgumentMap.Identity);
 
             _GlobalIndex = AcquireGlobalIndex();
             _Priority = config.Priority;
