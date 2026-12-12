@@ -10,13 +10,13 @@ jobs:
       matrix:
         tas:
           - name: Celeste 100%
-            url: "https://github.com/VampireFlower/CelesteTAS/archive/3f65fdc9a832936715e24544305059340d2ba805.zip"
-            path: "CelesteTAS-3f65fdc9a832936715e24544305059340d2ba805/0 - 100%.tas"
+            url: "https://github.com/VampireFlower/CelesteTAS/archive/ae93e7e2081a6f416e04880cb2965ed32a61a63a.zip"
+            path: "CelesteTAS-ae93e7e2081a6f416e04880cb2965ed32a61a63a/0 - 100%.tas"
 
           - name: Strawberry Jam All Levels
-            url: "https://github.com/VampireFlower/StrawberryJamTAS/archive/fc1a0c92ed88ef1bacf792d6817bd50f615ee743.zip"
-            path: "StrawberryJamTAS-fc1a0c92ed88ef1bacf792d6817bd50f615ee743/0-SJ All Levels.tas"
-            bundle: "https://celestemodupdater.0x0a.de/pinned-mods/StrawberryJam2021-Bundle-f050e3ca.zip"
+            url: "https://github.com/VampireFlower/StrawberryJamTAS/archive/fc34cda652190a7644811dd243d52388093b5281.zip"
+            path: "StrawberryJamTAS-fc34cda652190a7644811dd243d52388093b5281/0-SJ All Levels.tas"
+            bundle: "https://celestemodupdater.0x0a.de/pinned-mods/StrawberryJam2021-Bundle-151bee79.zip"
 
     runs-on: ubuntu-latest
     timeout-minutes: 60
