@@ -31,6 +31,9 @@ namespace MiniInstaller {
             
             Globals.DetermineInstallPlatform();
 
+            // Ensure DLL files reference the final PDB path, not our temporary / intermediate directory
+            AppDomain.CurrentDomain.SetData("Everest_SymbolFileDirectory", Environment.GetEnvironmentVariable("MINIINSTALLER_PDB_DIR") ?? Globals.PathGame);
+
             // .NET hates it when strong-named dependencies get updated.
             AppDomain.CurrentDomain.AssemblyResolve += (asmSender, asmArgs) => {
                 AssemblyName asmName = new AssemblyName(asmArgs.Name);

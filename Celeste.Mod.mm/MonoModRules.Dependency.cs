@@ -43,6 +43,11 @@ namespace MonoMod {
                         }
                     });
                 }
+
+                // Assign the final module a deterministic Mvid
+                modder.Module.Mvid = Guid.Empty;
+                modder.WriterParameters.DeterministicMvid = true;
+                modder.WriterParameters.Timestamp = 0;
             }
 
             for (int i = 0; i < RulesModule.Types.Count; i++) {
