@@ -1,3 +1,4 @@
+using Celeste;
 using Microsoft.Xna.Framework.Graphics;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
@@ -56,6 +57,12 @@ namespace MonoMod {
     /// </summary>
     [MonoModCustomMethodAttribute(nameof(MonoModRules.PatchMinMaxBlendFunction))]
     class PatchMinMaxBlendFunction : Attribute {}
+
+    /// <summary>
+    /// Add null check for water.TopSurface. Used on Player.NormalUpdate and WaterFall.Update
+    /// </summary>
+    [MonoModCustomMethodAttribute(nameof(MonoModRules.PatchWaterTopSurfaceNullCheck))]
+    class PatchWaterTopSurfaceNullCheckAttribute : Attribute { }
 #endregion
 
     static partial class MonoModRules {
@@ -389,6 +396,30 @@ namespace MonoMod {
                 else if (val == (int) BlendFunction.Max)
                     c.Instrs[c.Index-2] = Instruction.Create(OpCodes.Ldc_I4, (int) BlendFunction.Min);
             }
+        }
+
+        public static void PatchWaterTopSurfaceNullCheck(ILContext il, CustomAttribute attrib) {
+            var cur = new ILCursor(il);
+
+            //                 ?
+            //                 v
+            // water.TopSurface .DoRipple([...]);
+
+            cur.GotoNext(MoveType.After, instr => instr.MatchLdfld("Celeste.Water", "TopSurface"));
+
+            ILLabel doLabel = cur.DefineLabel();
+            ILLabel skipLabel = cur.DefineLabel();
+
+            cur.EmitDup(); // topSurface, topSurface
+            cur.EmitBrtrue(doLabel); // topSurface, if (topSurface != null) goto @do;
+            cur.EmitPop(); // discard topSurface
+            cur.EmitBr(skipLabel); // goto skip;
+
+            cur.MarkLabel(doLabel); // @do:
+
+            cur.GotoNext(MoveType.After, instr => instr.MatchCallvirt("Celeste.Water/Surface", "DoRipple"));
+
+            cur.MarkLabel(skipLabel); // skip:
         }
         #endregion
 
