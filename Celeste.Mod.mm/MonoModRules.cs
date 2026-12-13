@@ -4,8 +4,10 @@ using MonoMod.Cil;
 using MonoMod.InlineRT;
 using MonoMod.Utils;
 using System;
+using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Text;
 using ICustomAttributeProvider = Mono.Cecil.ICustomAttributeProvider;
 using MethodAttributes = Mono.Cecil.MethodAttributes;
 
@@ -78,8 +80,12 @@ namespace MonoMod {
             MonoModRule.Modder.MissingDependencyThrow = false;
 
             // Always write portable PDBs
-            if (MonoModRule.Modder.WriterParameters.WriteSymbols)
-                MonoModRule.Modder.WriterParameters.SymbolWriterProvider = new PortablePdbWriterProvider();
+            if (MonoModRule.Modder.WriterParameters.WriteSymbols) {
+                if (AppDomain.CurrentDomain.GetData("Everest_SymbolFileDirectory") is string path)
+                    MonoModRule.Modder.WriterParameters.SymbolWriterProvider = new RedirectedPdbWriterProvider(path, new PortablePdbWriterProvider());
+                else
+                    MonoModRule.Modder.WriterParameters.SymbolWriterProvider = new PortablePdbWriterProvider();
+            }
 
             // Get our own ModuleDefinition (this is the best way to do this afaik)
             string execModName = Assembly.GetExecutingAssembly().GetName().Name;
@@ -374,6 +380,69 @@ namespace MonoMod {
             }
         }
 #endregion
+
+        private sealed class RedirectedPdbWriterProvider : ISymbolWriterProvider {
+            public readonly string SymbolDir;
+            public readonly ISymbolWriterProvider InnerProvider;
+
+            public RedirectedPdbWriterProvider(string symbolDir, ISymbolWriterProvider innerProv) {
+                SymbolDir = symbolDir;
+                InnerProvider = innerProv;
+            }
+
+            public ISymbolWriter GetSymbolWriter(ModuleDefinition module, string fileName) => new RedirectedPdbWriter(Path.GetDirectoryName(fileName), SymbolDir, InnerProvider.GetSymbolWriter(module, fileName));
+            public ISymbolWriter GetSymbolWriter(ModuleDefinition module, Stream symbolStream) {
+                if (symbolStream is FileStream fileStream)
+                    return new RedirectedPdbWriter(Path.GetDirectoryName(fileStream.Name), SymbolDir, InnerProvider.GetSymbolWriter(module, symbolStream));
+                else
+                    return InnerProvider.GetSymbolWriter(module, symbolStream);
+            }
+
+            private class RedirectedPdbWriter : ISymbolWriter {
+                public readonly byte[] OldSymbolDirData, NewSymbolDirData;
+                public readonly ISymbolWriter InnerWriter;
+
+                public RedirectedPdbWriter(string oldSymbolDir, string newSymbolDir, ISymbolWriter innerWriter) {
+                    OldSymbolDirData = Encoding.UTF8.GetBytes(Path.TrimEndingDirectorySeparator(oldSymbolDir));
+                    NewSymbolDirData = Encoding.UTF8.GetBytes(Path.TrimEndingDirectorySeparator(newSymbolDir));
+                    InnerWriter = innerWriter;
+                }
+
+                public void Dispose() => InnerWriter.Dispose();
+
+                public void Write() => InnerWriter.Write();
+                public void Write(MethodDebugInformation info) => InnerWriter.Write(info);
+                public void Write(ICustomDebugInformationProvider provider) => InnerWriter.Write(provider);
+
+                public ISymbolReaderProvider GetReaderProvider() => InnerWriter.GetReaderProvider();
+
+                public ImageDebugHeader GetDebugHeader() {
+                    ImageDebugHeader header = InnerWriter.GetDebugHeader();
+
+                    // Patch the PDB path in the CodeView debug header entry
+                    for (int i = 0; i < header.Entries.Length; i++) {
+                        ImageDebugHeaderEntry codeView = header.Entries[i];
+                        if (codeView.Directory.Type != ImageDebugType.CodeView)
+                            continue;
+
+                        const int PathOffset = 24;
+
+                        byte[] oldData = codeView.Data;
+                        if (oldData.Length < PathOffset || !(oldData[0] == 'R' && oldData[1] == 'S' && oldData[2] == 'D' && oldData[3] == 'S') || !oldData.AsSpan(PathOffset).StartsWith(OldSymbolDirData))
+                            continue;
+
+                        byte[] patchedData = new byte[oldData.Length - OldSymbolDirData.Length + NewSymbolDirData.Length];
+                        oldData.AsSpan(0, PathOffset).CopyTo(patchedData.AsSpan(0, PathOffset));
+                        NewSymbolDirData.AsSpan().CopyTo(patchedData.AsSpan(PathOffset, NewSymbolDirData.Length));
+                        oldData.AsSpan(PathOffset + OldSymbolDirData.Length).CopyTo(patchedData.AsSpan(PathOffset + NewSymbolDirData.Length));
+
+                        header.Entries[i] = new ImageDebugHeaderEntry(codeView.Directory with { SizeOfData = patchedData.Length }, patchedData);
+                    }
+
+                    return header;
+                }
+            }
+        }
 
     }
 }
