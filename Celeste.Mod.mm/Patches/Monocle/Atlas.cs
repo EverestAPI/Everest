@@ -571,7 +571,7 @@ namespace MonoMod {
 
     static partial class MonoModRules {
         public static void PatchAtlasFromDirectory(ILContext il, CustomAttribute attrib) {
-            FieldDefinition f_MTexture_AtlasPath = MonoModRule.Modder.FindType("Monocle.MTexture").Resolve().FindField("AtlasPath");
+            FieldDefinition f_MTexture_AtlasPath = MonoModRule.Modder.FindType("Monocle.MTexture").Resolve().FindField("AtlasPath")!;
 
             ILCursor cursor = new(il);
 
