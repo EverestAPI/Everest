@@ -572,17 +572,22 @@ namespace MonoMod {
     static partial class MonoModRules {
         public static void PatchAtlasFromDirectory(ILContext il, CustomAttribute attrib) {
             FieldDefinition f_MTexture_AtlasPath = MonoModRule.Modder.FindType("Monocle.MTexture").Resolve().FindField("AtlasPath")!;
+            int l_filepath = -1;
 
             ILCursor cursor = new(il);
 
             // set the `AtlasPath` of the created texture
             // ```diff
-            // - atlas.textures.Add(text3, new MTexture(virtualTexture));
-            // + atlas.textures.Add(text3, new MTexture(virtualTexture) { AtlasPath = text3 });
+            // - atlas.textures.Add(filepath, new MTexture(texture));
+            // + atlas.textures.Add(filepath, new MTexture(texture) { AtlasPath = filepath });
             // ```
-            cursor.GotoNext(MoveType.After, instr => instr.MatchNewobj("Monocle.MTexture"));
-            cursor.EmitDup(); // the `MTexture` we just created
-            cursor.EmitLdloc(8); // `text3`
+            cursor.GotoNext(MoveType.After,
+                instr => instr.MatchLdloc(out l_filepath),
+                instr => instr.MatchLdloc(out _),
+                instr => instr.MatchNewobj("Monocle.MTexture")
+            );
+            cursor.EmitDup(); // the `MTexture` that was just created
+            cursor.EmitLdloc(l_filepath);
             cursor.EmitStfld(f_MTexture_AtlasPath);
         }
     }
