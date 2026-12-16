@@ -33,6 +33,7 @@ namespace Celeste {
         [MonoModIgnore]
         public static bool Saving { get; private set; }
 
+        [MonoModReplace]
         internal static string GetSavePath(string dir) {
             if (Everest.NormalizePath(Environment.GetEnvironmentVariable("EVEREST_SAVEPATH")) is string env)
                 return Path.Combine(env, dir);
