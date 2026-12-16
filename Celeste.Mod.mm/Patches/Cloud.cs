@@ -60,7 +60,7 @@ namespace MonoMod {
     class PatchCloudAddedAttribute : Attribute { }
 
     /// <summary>
-    /// Patch the Cloud.Update method to add particles so colourblind players can discern fragile clouds.
+    /// Patch the Cloud.Update method to add particles so colorblind players can discern fragile clouds.
     /// </summary>
     [MonoModCustomMethodAttribute(nameof(MonoModRules.PatchCloudUpdate))]
     class PatchCloudUpdateAttribute : Attribute { }

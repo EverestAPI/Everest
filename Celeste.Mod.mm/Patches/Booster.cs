@@ -45,7 +45,7 @@ namespace Celeste {
 
 namespace MonoMod {
     /// <summary>
-    /// Patch the fake heart color to make it customizable.
+    /// Patch the booster rendering to add a symbol so colorblind players can discern red/green boosters.
     /// </summary>
     [MonoModCustomMethodAttribute(nameof(MonoModRules.PatchBoosterRender))]
     class PatchBoosterRenderAttribute : Attribute { }
