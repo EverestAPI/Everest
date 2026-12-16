@@ -1,4 +1,4 @@
-﻿using System;
+﻿using Celeste;
 using Microsoft.Xna.Framework;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
@@ -6,12 +6,18 @@ using MonoMod;
 using MonoMod.Cil;
 using MonoMod.InlineRT;
 using MonoMod.Utils;
+using System;
 
 namespace Celeste {
     class patch_Water : Water {
 
         public patch_Water(EntityData data, Vector2 offset) : base(data, offset) {
         }
+
+        [MonoModIgnore]
+        [MonoModConstructor]
+        [PatchWaterCtorEntityData]
+        public extern void ctor(EntityData data, Vector2 offset);
 
         [MonoModIgnore] // we don't want to change anything in the method...
         [PatchWaterUpdate] // ... except manipulating it manually with MonoModRules
@@ -26,12 +32,38 @@ namespace Celeste {
 
 namespace MonoMod {
     /// <summary>
+    /// Support `hasTop` attribute.
+    /// </summary>
+    [MonoModCustomMethodAttribute(nameof(MonoModRules.PatchWaterCtorEntityData))]
+    class PatchWaterCtorEntityDataAttribute : Attribute { }
+
+    /// <summary>
     /// Modify collision to make it customizable.
     /// </summary>
     [MonoModCustomMethodAttribute(nameof(MonoModRules.PatchWaterUpdate))]
     class PatchWaterUpdateAttribute : Attribute { }
 
     static partial class MonoModRules {
+
+        public static void PatchWaterCtorEntityData(ILContext il, CustomAttribute attrib) {
+            TypeDefinition t_EntityData = MonoModRule.Modder.FindType("Celeste.EntityData").Resolve();
+            MethodDefinition m_EntityData_Bool = t_EntityData.FindMethod(nameof(EntityData.Bool));
+
+            var cur = new ILCursor(il);
+
+            //                           data.Bool("hasTop",     )
+            //                           vvvvvvvvvvvvvvvvvvv     v
+            // : this([...], topSurface:                     true , bottomSurface: data.Bool("hasBottom", false), [...])
+
+            cur.GotoNext(MoveType.Before, instr => instr.MatchLdcI4(1)); // before the `true`
+
+            cur.EmitLdarg1(); // data
+            cur.EmitLdstr("hasTop"); // data, "hasTop"
+
+            cur.Index++; // after the `true`
+
+            cur.EmitCallvirt(m_EntityData_Bool); // data.Bool("hasTop", true)
+        }
 
         public static void PatchWaterUpdate(ILContext context, CustomAttribute attrib) {
             TypeDefinition t_WaterInteraction = MonoModRule.Modder.Module.GetType("Celeste.WaterInteraction");
