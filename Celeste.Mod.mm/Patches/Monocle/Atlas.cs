@@ -5,7 +5,11 @@ using Celeste.Mod;
 using Celeste.Mod.Meta;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Mono.Cecil;
 using MonoMod;
+using MonoMod.Cil;
+using MonoMod.InlineRT;
+using MonoMod.Utils;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -167,6 +171,7 @@ namespace Monocle {
                                 texV = VirtualContent.CreateTexture(Path.Combine(sourcePath, name + ".png"));
                                 atlas.textures[name] = texM = new patch_MTexture(texV, new Vector2(-offsX, -offsY), width, height);
                                 texM.Atlas = atlas;
+                                texM.AtlasPath = name;
                                 atlas.Sources.Add(texV);
                             }
                         }
@@ -265,7 +270,7 @@ namespace Monocle {
 
         /// <origdoc/>
         public static extern Atlas orig_FromAtlas(string path, AtlasDataFormat format);
-        /// <inheritdoc cref="Atlas.FromAtlas(string, AtlasDataFormat)"/>
+        /// <inheritdoc cref="Atlas.FromAtlas(string, Atlas.AtlasDataFormat)"/>
         public static new Atlas FromAtlas(string path, AtlasDataFormat format) {
             patch_Atlas atlas = (patch_Atlas) orig_FromAtlas(path, format);
             atlas.DataMethod = "FromAtlas";
@@ -278,7 +283,7 @@ namespace Monocle {
 
         /// <origdoc/>
         public static extern Atlas orig_FromMultiAtlas(string rootPath, string[] dataPath, AtlasDataFormat format);
-        /// <inheritdoc cref="Atlas.FromMultiAtlas(string, string[], AtlasDataFormat)"/>
+        /// <inheritdoc cref="Atlas.FromMultiAtlas(string, string[], Atlas.AtlasDataFormat)"/>
         public static new Atlas FromMultiAtlas(string rootPath, string[] dataPath, AtlasDataFormat format) {
             patch_Atlas atlas = (patch_Atlas) orig_FromMultiAtlas(rootPath, dataPath, format);
             atlas.DataMethod = "FromMultiAtlas";
@@ -292,7 +297,7 @@ namespace Monocle {
 
         /// <origdoc/>
         public static extern Atlas orig_FromMultiAtlas(string rootPath, string filename, AtlasDataFormat format);
-        /// <inheritdoc cref="Atlas.FromMultiAtlas(string, string, AtlasDataFormat)"/>
+        /// <inheritdoc cref="Atlas.FromMultiAtlas(string, string, Atlas.AtlasDataFormat)"/>
         public static new Atlas FromMultiAtlas(string rootPath, string filename, AtlasDataFormat format) {
             patch_Atlas atlas = (patch_Atlas) orig_FromMultiAtlas(rootPath, filename, format);
             atlas.DataMethod = "FromMultiAtlas";
@@ -305,6 +310,8 @@ namespace Monocle {
         }
 
         /// <origdoc/>
+        [MonoModIgnore]
+        [PatchAtlasFromDirectory] // patch the original method to set the loaded textures' `AtlasPath`s
         public static extern Atlas orig_FromDirectory(string path);
         /// <inheritdoc cref="Atlas.FromDirectory(string)"/>
         public static new Atlas FromDirectory(string path) {
@@ -551,6 +558,37 @@ namespace Celeste.Mod {
                 internal static _MTexture GetCustomFallback(_Atlas atlas, string id)
                     => OnGetCustomFallback?.InvokeWhileNull<_MTexture>(atlas, id);
             }
+        }
+    }
+}
+
+namespace MonoMod {
+    /// <summary>
+    /// Patches <see cref="Monocle.patch_Atlas.orig_FromDirectory"/> to set the loaded textures' <see cref="Monocle.patch_MTexture.AtlasPath"/>s.
+    /// </summary>
+    [MonoModCustomMethodAttribute(nameof(MonoModRules.PatchAtlasFromDirectory))]
+    class PatchAtlasFromDirectoryAttribute : Attribute { }
+
+    static partial class MonoModRules {
+        public static void PatchAtlasFromDirectory(ILContext il, CustomAttribute attrib) {
+            FieldDefinition f_MTexture_AtlasPath = MonoModRule.Modder.FindType("Monocle.MTexture").Resolve().FindField("AtlasPath")!;
+            int l_filepath = -1;
+
+            ILCursor cursor = new(il);
+
+            // set the `AtlasPath` of the created texture
+            // ```diff
+            // - atlas.textures.Add(filepath, new MTexture(texture));
+            // + atlas.textures.Add(filepath, new MTexture(texture) { AtlasPath = filepath });
+            // ```
+            cursor.GotoNext(MoveType.After,
+                instr => instr.MatchLdloc(out l_filepath),
+                instr => instr.MatchLdloc(out _),
+                instr => instr.MatchNewobj("Monocle.MTexture")
+            );
+            cursor.EmitDup(); // the `MTexture` that was just created
+            cursor.EmitLdloc(l_filepath);
+            cursor.EmitStfld(f_MTexture_AtlasPath);
         }
     }
 }
