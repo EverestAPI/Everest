@@ -11,6 +11,7 @@ using MonoMod.Core.Platforms;
 using System.Linq;
 using MonoMod.Core;
 using System.Threading;
+using System.Diagnostics;
 
 namespace Celeste.Mod.Helpers.LegacyMonoMod {
     [RelinkLegacyMonoMod("MonoMod.RuntimeDetour.DetourConfig")]
@@ -123,7 +124,7 @@ namespace Celeste.Mod.Helpers.LegacyMonoMod {
 
         public readonly MethodBase Method;
         public readonly MethodBase Target;
-        public readonly MethodBase TargetReal;
+        [Obsolete("identical to Target")] public readonly MethodBase TargetReal;
 
         // We have to maintain our own trampoline as we'll dispose the actual hooks when not applied
         private MethodInfo _ChainedTrampoline;
@@ -136,7 +137,7 @@ namespace Celeste.Mod.Helpers.LegacyMonoMod {
 
             Method = from;
             Target = to;
-            TargetReal = PlatformTriple.Current.GetRealDetourTarget(from, to);
+            TargetReal = to;
 
             _GlobalIndex = AcquireGlobalIndex();
             _Priority = config.Priority;
@@ -230,13 +231,13 @@ namespace Celeste.Mod.Helpers.LegacyMonoMod {
             IsValid = false;
         }
 
-        private static readonly PropertyInfo IDetour_NextTrampoline
-            = typeof(Hook).Assembly.GetType("MonoMod.RuntimeDetour.IDetour").GetProperty("NextTrampoline", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
-            ?? throw new InvalidOperationException("Couldn't get IDetour.NextTrampoline property");
+        private static readonly PropertyInfo IHook_NextTrampoline
+            = typeof(Hook).Assembly.GetType("MonoMod.RuntimeDetour.IHook").GetProperty("NextTrampoline", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
+            ?? throw new UnreachableException("Couldn't get IHook.NextTrampoline property");
 
         private static readonly PropertyInfo IDetourTrampoline_TrampolineMethod
             = typeof(Hook).Assembly.GetType("MonoMod.RuntimeDetour.IDetourTrampoline").GetProperty("TrampolineMethod", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
-            ?? throw new InvalidOperationException("Couldn't get IDetourTrampoline.TrampolineMethod property");
+            ?? throw new UnreachableException("Couldn't get IDetourTrampoline.TrampolineMethod property");
 
         private void _Refresh() {
             if (!IsValid)
@@ -249,7 +250,7 @@ namespace Celeste.Mod.Helpers.LegacyMonoMod {
 
                 // Update the trampoline detour
                 _ChainedTrampolineDetour?.Dispose();
-                _ChainedTrampolineDetour = DetourFactory.Current.CreateDetour(_ChainedTrampoline, (MethodBase) IDetourTrampoline_TrampolineMethod.GetValue(IDetour_NextTrampoline.GetValue(actualHook)));
+                _ChainedTrampolineDetour = DetourFactory.Current.CreateDetour(_ChainedTrampoline, (MethodBase) IDetourTrampoline_TrampolineMethod.GetValue(IHook_NextTrampoline.GetValue(actualHook)));
                 GC.SuppressFinalize(_ChainedTrampolineDetour);
             } else
                 actualHook = null;
