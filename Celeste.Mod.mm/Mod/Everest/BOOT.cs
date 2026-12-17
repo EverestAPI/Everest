@@ -227,7 +227,7 @@ namespace Celeste.Mod {
                 // - Snip
                 OldPath = Environment.GetEnvironmentVariable("PATH");
                 string everestLibPath = Path.Combine(Everest.PathGame, $"lib64-win-{(Environment.Is64BitProcess ? "x64" : "x86")}");
-                Environment.SetEnvironmentVariable("PATH", $"{OldPath}{Path.PathSeparator}{everestLibPath}");
+                Environment.SetEnvironmentVariable("PATH", $"{everestLibPath}{Path.PathSeparator}{OldPath}");
 
                 // Register an unmanaged DLL resolver so that we can take redirect fmod.dll to fmod64.dll
                 AssemblyLoadContext.Default.ResolvingUnmanagedDll += static (_, name) => {
