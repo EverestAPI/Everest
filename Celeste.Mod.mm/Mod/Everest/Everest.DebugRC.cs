@@ -436,7 +436,7 @@ header {
                             float.TryParse(data["x"], NumberStyles.Float, CultureInfo.InvariantCulture, out x) &&
                             float.TryParse(data["y"], NumberStyles.Float, CultureInfo.InvariantCulture, out y);
 
-                        string levelName = data["level"];
+                        string levelName = WebUtility.UrlDecode(data["level"]);
                         if (levelName != null && levelName.StartsWith("lvl_"))
                             levelName = levelName.Substring(4);
 
