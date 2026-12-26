@@ -335,6 +335,7 @@ namespace Celeste {
         
         [MonoModIgnore]
         [PatchPlayerApproachMaxMove]
+        [PatchWaterTopSurfaceNullCheck]
         private extern int NormalUpdate();
 
         [MonoModIgnore]
