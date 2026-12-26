@@ -10,8 +10,8 @@ jobs:
       matrix:
         tas:
           - name: Celeste 100%
-            url: "https://github.com/VampireFlower/CelesteTAS/archive/a8cd0b7b46d24ee6184fa481b07463bc9827aa81.zip"
-            path: "CelesteTAS-a8cd0b7b46d24ee6184fa481b07463bc9827aa81/0 - 100%.tas"
+            url: "https://github.com/VampireFlower/CelesteTAS/archive/b468078dcf5ac87d5c63a575aaefe634b7e321e5.zip"
+            path: "CelesteTAS-b468078dcf5ac87d5c63a575aaefe634b7e321e5/0 - 100%.tas"
 
           - name: Strawberry Jam All Levels
             url: "https://github.com/VampireFlower/StrawberryJamTAS/archive/eff87a7cb90ab15c47ebbe63314ae9e1f2d299e5.zip"
