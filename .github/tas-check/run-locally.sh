@@ -11,8 +11,8 @@ set -xeo pipefail
 
 case "$1" in
     "Celeste")
-        TAS_URL="https://github.com/VampireFlower/CelesteTAS/archive/a8cd0b7b46d24ee6184fa481b07463bc9827aa81.zip"
-        TAS_PATH="CelesteTAS-a8cd0b7b46d24ee6184fa481b07463bc9827aa81/0 - 100%.tas"
+        TAS_URL="https://github.com/VampireFlower/CelesteTAS/archive/b468078dcf5ac87d5c63a575aaefe634b7e321e5.zip"
+        TAS_PATH="CelesteTAS-b468078dcf5ac87d5c63a575aaefe634b7e321e5/0 - 100%.tas"
         ;;
 
     "StrawberryJam2021")
