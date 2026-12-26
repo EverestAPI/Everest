@@ -11,14 +11,14 @@ set -xeo pipefail
 
 case "$1" in
     "Celeste")
-        TAS_URL="https://github.com/VampireFlower/CelesteTAS/archive/ae93e7e2081a6f416e04880cb2965ed32a61a63a.zip"
-        TAS_PATH="CelesteTAS-ae93e7e2081a6f416e04880cb2965ed32a61a63a/0 - 100%.tas"
+        TAS_URL="https://github.com/VampireFlower/CelesteTAS/archive/a8cd0b7b46d24ee6184fa481b07463bc9827aa81.zip"
+        TAS_PATH="CelesteTAS-a8cd0b7b46d24ee6184fa481b07463bc9827aa81/0 - 100%.tas"
         ;;
 
     "StrawberryJam2021")
-        TAS_URL="https://github.com/VampireFlower/StrawberryJamTAS/archive/fc34cda652190a7644811dd243d52388093b5281.zip"
-        TAS_PATH="StrawberryJamTAS-fc34cda652190a7644811dd243d52388093b5281/0-SJ All Levels.tas"
-        BUNDLE_DOWNLOAD="https://celestemodupdater.0x0a.de/pinned-mods/StrawberryJam2021-Bundle-151bee79.zip"
+        TAS_URL="https://github.com/VampireFlower/StrawberryJamTAS/archive/eff87a7cb90ab15c47ebbe63314ae9e1f2d299e5.zip"
+        TAS_PATH="StrawberryJamTAS-eff87a7cb90ab15c47ebbe63314ae9e1f2d299e5/0-SJ All Levels.tas"
+        BUNDLE_DOWNLOAD="https://celestemodupdater.0x0a.de/pinned-mods/StrawberryJam2021-Bundle-f1304b2d.zip"
         ;;
 
     *)
