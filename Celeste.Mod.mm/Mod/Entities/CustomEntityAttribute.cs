@@ -25,8 +25,20 @@ namespace Celeste.Mod.Entities {
         /// A list of unique identifiers for this Entity.<br/>
         /// Follows the pattern "ID [= LoadMethodName]".
         /// </param>
+        [Obsolete("Prefer to use multiple CustomEntity attributes instead.")]
         public CustomEntityAttribute(params string[] ids) {
             IDs = ids;
+        }
+
+        /// <summary>
+        /// Mark this entity as a Custom <see cref="Entity"/> or <see cref="Trigger"/>.
+        /// </summary>
+        /// <param name="id">
+        /// A unique identifier for this Entity.<br/>
+        /// Follows the pattern "ID [= LoadMethodName]".
+        /// </param>
+        public CustomEntityAttribute(string id) {
+            IDs = new[] { id };
         }
     }
 }
