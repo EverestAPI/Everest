@@ -5,8 +5,11 @@
 
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
+using Mono.Cecil;
+using Mono.Cecil.Cil;
 using Monocle;
 using MonoMod;
+using MonoMod.Cil;
 using System;
 using System.Collections.Generic;
 
@@ -39,6 +42,7 @@ namespace Celeste {
 
         [MonoModIgnore]
         [PatchConfigUIUpdate]
+        [PatchButtonConfigUIUpdate]
         public new extern void Update();
 
         #region Legacy Input
@@ -199,6 +203,7 @@ namespace Celeste {
 
         [MonoModIgnore]
         [MonoModPublic]
+        [PatchButtonConfigUIRemap]
         public extern void Remap(Binding binding);
 
         [MonoModIgnore]
@@ -279,5 +284,50 @@ namespace Celeste {
 
         #endregion
 
+    }
+}
+
+namespace MonoMod {
+    /// <summary>
+    /// Patch the ButtonConfigUI.Rebind method instead of reimplementing it in Everest.
+    /// Removes the <see cref="Celeste.Input.GuiInputController"/> check that prevents people from changing controller bindings
+    /// if the Everest Input Prompts setting is set to Keyboard.
+    /// </summary>
+    [MonoModCustomMethodAttribute(nameof(MonoModRules.PatchButtonConfigUIRemap))]
+    class PatchButtonConfigUIRemap : Attribute { }
+
+    /// <summary>
+    /// Patch the ButtonConfigUI.Update method instead of reimplementing it in Everest.
+    /// Removes the <see cref="Celeste.Input.GuiInputController"/> check that prevents people from changing controller bindings
+    /// if the Everest Input Prompts setting is set to Keyboard.
+    /// </summary>
+    [MonoModCustomMethodAttribute(nameof(MonoModRules.PatchButtonConfigUIUpdate))]
+    class PatchButtonConfigUIUpdate : Attribute { }
+
+    static partial class MonoModRules {
+
+        public static void PatchButtonConfigUIRemap(ILContext context, CustomAttribute attrib) {
+            ILCursor cursor = new(context);
+
+            //-if (Input.GuiInputController(Input.PrefixMode.Latest))
+            cursor.GotoNext(
+                static instr => instr.MatchLdcI4(0),
+                static instr => instr.MatchCall("Celeste.Input", "System.Boolean GuiInputController(Celeste.Input/PrefixMode)"),
+                static instr => instr.MatchBrfalse(out _));
+            cursor.RemoveRange(3);
+        }
+
+        public static void PatchButtonConfigUIUpdate(ILContext context, CustomAttribute attrib) {
+            ILCursor cursor = new(context);
+
+            //-if (Input.ESC.Pressed || timeout <= 0f || !Input.GuiInputController(Input.PrefixMode.Latest))
+            //+if (Input.ESC.Pressed || timeout <= 0f)
+            cursor.GotoNext(
+                static instr => instr.MatchLdcI4(0),
+                static instr => instr.MatchCall("Celeste.Input", "System.Boolean GuiInputController(Celeste.Input/PrefixMode)"),
+                static instr => instr.MatchBrtrue(out _));
+            cursor.RemoveRange(2);
+            cursor.Next!.OpCode = OpCodes.Br;
+        }
     }
 }
