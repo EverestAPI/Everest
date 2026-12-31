@@ -15,7 +15,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Xml;
-//using Logger = Celeste.Mod.Logger;
 
 using _MTexture = Monocle.MTexture;
 using _Atlas = Monocle.Atlas;
