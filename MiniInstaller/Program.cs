@@ -28,8 +28,10 @@ namespace MiniInstaller {
                 // setting up paths failed (Celeste.exe was not found).
                 return false;
             }
-            
+
+            Interop.SetupImportResolver();
             Globals.DetermineInstallPlatform();
+            Symlinks.DetermineSymlinkSupport();
 
             // Ensure DLL files reference the final PDB path, not our temporary / intermediate directory
             AppDomain.CurrentDomain.SetData("Everest_SymbolFileDirectory", Environment.GetEnvironmentVariable("MINIINSTALLER_PDB_DIR") ?? Globals.PathGame);
@@ -54,10 +56,16 @@ namespace MiniInstaller {
         }
 
         public static int StandardMode(string[] args) {
+            if (args.Contains("--no-symlinks")) {
+                // fast mode doesn't deal with symlinks right now, so this is fine
+                Symlinks.Supported = false;
+                Symlinks.UserConfirmedInstallationWithoutSymlinks = true;
+            }
+
             if (!Init()) return 1;
 
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
-                if (WindowsElevationRequest.HandlePostElevationBackup(args)) return 0;
+                if (Symlinks.HandlePostElevationBackup(args)) return 0;
             }
 
             Console.WriteLine("Everest MiniInstaller");
@@ -67,7 +75,7 @@ namespace MiniInstaller {
                 InGameUpdaterHelper.WaitForGameExit();
                 InGameUpdaterHelper.EnsureGameIsWriteable();
 
-                BackUp.Backup();
+                if (!BackUp.Backup()) return 1;
 
                 InGameUpdaterHelper.MoveFilesFromUpdate();
 
