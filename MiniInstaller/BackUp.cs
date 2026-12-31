@@ -14,8 +14,9 @@ public static class BackUp {
             Directory.CreateDirectory(Globals.PathOrig);
         }
 
-        // Backup the game executable
+        // Backup the game executable (+ PDB if we have one)
         Backup(Globals.PathCelesteExe);
+        Backup(Path.ChangeExtension(Globals.PathCelesteExe, ".pdb"));
 
         // Backup game dependencies
         BackupPEDeps(Path.Combine(Globals.PathOrig, Path.GetRelativePath(Globals.PathGame, Globals.PathCelesteExe)), Globals.PathGame);
@@ -121,6 +122,7 @@ public static class BackUp {
                 continue;
 
             Backup(asmRefPath);
+            Backup(Path.ChangeExtension(asmRefPath, ".pdb"));
             BackupPEDeps(asmRefPath, depFolder, backedUpDeps);
         }
     }
