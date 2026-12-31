@@ -408,16 +408,16 @@ public class EverestSplashWindow {
             // BG bloom drawing
             SDL.SDL_FRect bgRect = new() {
                 x = 0,
-                y = bgBloomPos,
+                y = (float)bgBloomPos,
                 w = WindowWidth,
-                h = realBgH, // We calculated this earlier for the animation
+                h = (float)realBgH, // We calculated this earlier for the animation
             };
             SDL.SDL_RenderTexture(windowInfo.renderer, windowInfo.bgGradientTexture.Handle, ref Unsafe.NullRef<SDL.SDL_FRect>(), ref bgRect);
             // Draw another one above because it tiles nicely
-            bgRect.y = bgBloomPos - bgRect.h;
+            bgRect.y = (float)(bgBloomPos - bgRect.h);
             SDL.SDL_RenderTexture(windowInfo.renderer, windowInfo.bgGradientTexture.Handle, ref Unsafe.NullRef<SDL.SDL_FRect>(), ref bgRect);
             // Finally, draw another one below the first one (mostly for 16:9 mode)
-            bgRect.y = bgBloomPos + bgRect.h;
+            bgRect.y = (float)(bgBloomPos + bgRect.h);
             SDL.SDL_RenderTexture(windowInfo.renderer, windowInfo.bgGradientTexture.Handle, ref Unsafe.NullRef<SDL.SDL_FRect>(), ref bgRect);
 
 
@@ -466,7 +466,7 @@ public class EverestSplashWindow {
             SDL.SDL_FRect progressRect = new() {
                 x = 0,
                 y = WindowHeight - barHeight,
-                w = progressWidth,
+                w = (float)progressWidth,
                 h = barHeight,
             };
             SDL.SDL_SetRenderDrawColor(windowInfo.renderer, 255, 255, 255, 255); // White
@@ -541,21 +541,6 @@ public class EverestSplashWindow {
              ?? currentAssembly.GetManifestResourceStream(embeddedResourcePath.Replace('/', '\\'))
              ?? throw new FileNotFoundException($"Cannot find sprite with path as embeddedResource: {embeddedResourcePath}");
     }
-
-    private int GetSDLRendererIdx() {
-        if (targetRenderer == "") // empty means any driver
-            return -1;
-        int renderDrivers = SDL.SDL_GetNumRenderDrivers();
-        for (int i = 0; i < renderDrivers; i++) {
-            SDL.SDL_GetRenderDriverInfo(i, out SDL.SDL_RendererInfo info);
-            if (Marshal.PtrToStringUTF8(info.name) == targetRenderer.ToLower()) {
-                return i;
-            }
-        }
-        Console.WriteLine($"Renderer target: {targetRenderer} not found or available");
-        return -1; // requested renderer is not available, use anything
-    }
-
 
     private struct WindowInfo {
         public IntPtr window = IntPtr.Zero;

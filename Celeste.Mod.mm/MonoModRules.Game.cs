@@ -155,6 +155,10 @@ namespace MonoMod {
                 }
             }
 
+            if (!modder.Module.Assembly.Name.Version.Equals(new Version(1, 0, 0, 0))) {
+                return modder.Module.Assembly.Name.Version;
+            }
+
             throw new InvalidOperationException("Couldn't determine Celeste version");
         }
 

@@ -52,16 +52,18 @@ public static class LibAndDepHandling {
                 steamworksLibSrc = Path.Combine(Globals.PathEverestLib, "lib64-linux", "Steamworks.NET.dll");
                 libSrcs = new string[] { Path.Combine(Globals.PathOrig, "lib64"), Path.Combine(Globals.PathEverestLib, "lib64-linux"), Path.Combine(Globals.PathGame, "runtimes", "linux-x64", "native") };
                 libDstDir = Path.Combine(Globals.PathGame, "lib64-linux");
-                MiscUtil.ParseMonoNativeLibConfig(Path.Combine(Globals.PathOrig, "Celeste.exe.config"), "linux", dllMap, "lib{0}.so");
-                MiscUtil.ParseMonoNativeLibConfig(Path.Combine(Globals.PathOrig, "FNA.dll.config"), "linux", dllMap, "lib{0}.so");
+                //MiscUtil.ParseMonoNativeLibConfig(Path.Combine(Globals.PathOrig, "Celeste.exe.config"), "linux", dllMap, "lib{0}.so");
+                //MiscUtil.ParseMonoNativeLibConfig(Path.Combine(Globals.PathOrig, "FNA.dll.config"), "linux", dllMap, "lib{0}.so");
+                File.Copy(Path.Combine(Globals.PathOrig, "Celeste.dll.config"), "Celeste.dll.config");
+                File.Copy(Path.Combine(Globals.PathOrig, "FNA.dll.config"), "FNA.dll.config");
             } break;
             case Globals.InstallPlatform.MacOS:{
                 // Setup MacOS native libs
                 steamworksLibSrc = Path.Combine(Globals.PathEverestLib, "lib64-osx", "Steamworks.NET.dll");
                 libSrcs = new string[] { Path.Combine(Globals.PathOrig, "osx"), Path.Combine(Globals.PathEverestLib, "lib64-osx"), Path.Combine(Globals.PathGame, "runtimes", "osx", "native") };
                 libDstDir = Path.Combine(Globals.PathGame, "lib64-osx");
-                MiscUtil.ParseMonoNativeLibConfig(Path.Combine(Globals.PathOrig, "Celeste.exe.config"), "osx", dllMap, "lib{0}.dylib");
-                MiscUtil.ParseMonoNativeLibConfig(Path.Combine(Globals.PathOrig, "FNA.dll.config"), "osx", dllMap, "lib{0}.dylib");
+                //MiscUtil.ParseMonoNativeLibConfig(Path.Combine(Globals.PathOrig, "Celeste.exe.config"), "osx", dllMap, "lib{0}.dylib");
+                //MiscUtil.ParseMonoNativeLibConfig(Path.Combine(Globals.PathOrig, "FNA.dll.config"), "osx", dllMap, "lib{0}.dylib");
             } break;
             default: return;
         }
@@ -105,8 +107,8 @@ public static class LibAndDepHandling {
         }
 
         // Copy our Steamworks.NET.dll
-        string steamworksLibDst = Path.Combine(Globals.PathGame, "Steamworks.NET.dll");
-        File.Copy(steamworksLibSrc, steamworksLibDst, overwrite: true);
+        // string steamworksLibDst = Path.Combine(Globals.PathGame, "Steamworks.NET.dll");
+        // File.Copy(steamworksLibSrc, steamworksLibDst, overwrite: true);
 
         // Delete old libraries
         foreach (string libFile in Globals.WindowsNativeLibFileNames)
@@ -242,13 +244,13 @@ public static class LibAndDepHandling {
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             resDll = null;
 
-        // Delete MonoKickstart files
-        File.Delete(Path.ChangeExtension(appExe, ".bin.x86"));
-        File.Delete(Path.ChangeExtension(appExe, ".bin.x86_64"));
-        File.Delete($"{appExe}.config");
-        File.Delete(Path.Combine(Path.GetDirectoryName(appExe), "monoconfig"));
-        File.Delete(Path.Combine(Path.GetDirectoryName(appExe), "monomachineconfig"));
-        File.Delete(Path.Combine(Path.GetDirectoryName(appExe), "FNA.dll.config"));
+        // // Delete MonoKickstart files
+        // File.Delete(Path.ChangeExtension(appExe, ".bin.x86"));
+        // File.Delete(Path.ChangeExtension(appExe, ".bin.x86_64"));
+        // File.Delete($"{appExe}.config");
+        // File.Delete(Path.Combine(Path.GetDirectoryName(appExe), "monoconfig"));
+        // File.Delete(Path.Combine(Path.GetDirectoryName(appExe), "monomachineconfig"));
+        // File.Delete(Path.Combine(Path.GetDirectoryName(appExe), "FNA.dll.config"));
 
         string hostsDir = Path.Combine(Globals.PathGame, "piton-apphosts");
 
@@ -267,7 +269,7 @@ public static class LibAndDepHandling {
                 // Bind Linux apphost
                 Logger.LogLine($"Binding Linux apphost {Path.ChangeExtension(appExe, null)}");
                 HostWriter.CreateAppHost(Path.Combine(hostsDir, "linux"), Path.ChangeExtension(appExe, null), Path.GetRelativePath(Path.GetDirectoryName(appExe), appDll));
-                File.Delete(Globals.PathCelesteExe);
+                //File.Delete(Globals.PathCelesteExe);
             } break;
             case Globals.InstallPlatform.MacOS: {
                 // Bind OS X apphost
@@ -277,7 +279,7 @@ public static class LibAndDepHandling {
                 File.Delete(Path.Combine(Globals.PathOSXExecDir, Path.GetFileNameWithoutExtension(appExe)));
                 File.CreateSymbolicLink(Path.Combine(Globals.PathOSXExecDir, Path.GetFileNameWithoutExtension(appExe)),
                                         Path.GetRelativePath(Globals.PathOSXExecDir, Path.ChangeExtension(appExe, null)));
-                File.Delete(Globals.PathCelesteExe);
+                //File.Delete(Globals.PathCelesteExe);
             } break;
         }
     }

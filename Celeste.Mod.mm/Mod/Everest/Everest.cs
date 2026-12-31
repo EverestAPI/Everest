@@ -400,7 +400,7 @@ namespace Celeste.Mod {
                 if (_ModDetours.TryGetValue(owner, out ConcurrentDictionary<object, Action> detours))
                     detours.TryRemove(detour, out _);
             }
-
+            
             DetourManager.DetourApplied += info => {
                 HookUtils.EnsureLegalHook(info);
                 if (GetHookOwner(out bool isMMHook) is not Assembly owner)

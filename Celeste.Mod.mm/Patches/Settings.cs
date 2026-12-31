@@ -264,7 +264,8 @@ namespace MonoMod {
                 c.Emit(OpCodes.Add);
                 n++;
             }
-            if (n != 17)
+            int get_countCount = CurrentGameVersion >= new Version(1, 5, 0, 0) ? 16 : 17;
+            if (n != get_countCount) 
                 throw new Exception("Incorrect number of matches for get_Count in Settings.SetDefaultKeyboardControls");
 
 

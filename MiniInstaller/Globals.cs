@@ -38,9 +38,9 @@ public static class Globals {
             PathGame = Path.GetDirectoryName(PathUpdate);
         }
 
-        PathCelesteExe = Path.Combine(PathGame, "Celeste.exe");
+        PathCelesteExe = Path.Combine(PathGame, "Celeste.dll");
         if (!File.Exists(PathCelesteExe) && !File.Exists(Path.ChangeExtension(PathCelesteExe, ".dll"))) {
-            Logger.LogErr("Celeste.exe not found!");
+            Logger.LogErr("Celeste.dll not found!");
             Logger.LogErr("Did you extract the .zip into the same place as Celeste?");
             return false;
         }

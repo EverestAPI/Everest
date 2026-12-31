@@ -99,11 +99,12 @@ namespace MiniInstaller {
                 // DepCalls.ConvertToNETCore also converts dependencies; if vanilla is FNA, then the FNA.dll in "orig"
                 // will also be copied to the workspace
                 // (as Backup.Backup applies patch libraries, the FNA.dll in orig will be the copy from "lib-vanilla")
-                DepCalls.ConvertToNETCore(Path.Combine(Globals.PathOrig, "Celeste.exe"), moddedCeleste);
+                //DepCalls.ConvertToNETCore(Path.Combine(Globals.PathOrig, "Celeste.exe"), moddedCeleste);
+                File.Copy(Path.Combine(Globals.PathOrig, "Celeste.dll"), moddedCeleste);
 
                 // Always bring FNA from "everest-lib"
                 // XNA Celeste does not ship with FNA.dll, and the "lib-vanilla" version may differ from the one in "everest-lib"
-                DepCalls.ConvertToNETCore(libFNA, moddedFNA);
+                File.Copy(libFNA, moddedFNA);
 
                 string everestModDLL = Path.ChangeExtension(Globals.PathCelesteExe, ".Mod.mm.dll");
                 string[] mods = new string[] { Globals.PathEverestLib, everestModDLL };
@@ -129,7 +130,7 @@ namespace MiniInstaller {
                 LibAndDepHandling.CreateRuntimeConfigFiles(Globals.PathEverestDLL, new string[] { everestModDLL, hookGenOutput });
                 LibAndDepHandling.SetupAppHosts(Globals.PathCelesteExe, Globals.PathEverestDLL, Globals.PathEverestDLL);
 
-                Directory.Delete(Globals.PathMiniInstallerWorkspace, recursive: true);
+                //Directory.Delete(Globals.PathMiniInstallerWorkspace, recursive: true);
 
                 // Setup the XNA/FNA build marker
                 string fnaMarker = Path.Combine(Globals.PathGame, "BuildIsFNA.txt");
