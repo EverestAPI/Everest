@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -87,49 +86,5 @@ public static class DepCalls {
         Environment.SetEnvironmentVariable("MONOMOD_DEPDIRS", $"{Globals.PathMiniInstallerWorkspace}{Path.PathSeparator}{Globals.PathGame}"); // Prioritize workspace
         Environment.SetEnvironmentVariable("MONOMOD_DEPENDENCY_MISSING_THROW", "0");
         AsmHookGen.EntryPoint.Invoke(null, new object[] { new string[] { "--private", asm, Path.Combine(Path.GetDirectoryName(targetName), "MMHOOK_" + Path.ChangeExtension(Path.GetFileName(targetName), "dll")) } });
-    }
-    
-    public static void ConvertToNETCore(string asmFrom, string asmTo = null, HashSet<string> convertedAsms = null) {
-        asmTo ??= asmFrom;
-        convertedAsms ??= new HashSet<string>();
-
-        if (!convertedAsms.Add(asmFrom))
-            return;
-
-        // Convert dependencies first
-        string[] deps = MiscUtil.GetPEAssemblyReferences(asmFrom).Keys.ToArray();
-
-        if (deps.Contains("NETCoreifier"))
-            return; // Don't convert an assembly twice
-
-        foreach (string dep in deps) {
-            string srcDepPath = Path.Combine(Path.GetDirectoryName(asmFrom), $"{dep}.dll");
-            string dstDepPath = Path.Combine(Path.GetDirectoryName(asmTo), $"{dep}.dll");
-            // Don't convert steamworks - doing so would copy it from the vanilla backup location instead of taking our updated version.
-            bool isSteamworks = MiscUtil.IsSteamworksNet(srcDepPath);
-            if (File.Exists(srcDepPath) && !MiscUtil.IsSystemLibrary(srcDepPath) && !isSteamworks)
-                ConvertToNETCore(srcDepPath, dstDepPath, convertedAsms);
-            else if (File.Exists(dstDepPath) && !MiscUtil.IsSystemLibrary(srcDepPath) && !isSteamworks)
-                ConvertToNETCore(dstDepPath, convertedAsms: convertedAsms);
-        }
-
-        ConvertToNETCoreSingle(asmFrom, asmTo);
-    }
-
-    public static void ConvertToNETCoreSingle(string asmFrom, string asmTo) {
-        Logger.LogLine($"Converting {asmFrom} to .NET Core");
-        
-        string asmTmp = Path.Combine(Globals.PathTmp, Path.GetFileName(asmTo));
-        try {
-            AsmNETCoreifier.GetType("NETCoreifier.Coreifier")
-                .GetMethod("ConvertToNetCore", BindingFlags.Public | BindingFlags.Static, null, new Type[] { typeof(string), typeof(string) }, null)
-                .Invoke(null, new object[] { asmFrom, asmTmp });
-
-            MiscUtil.MoveExecutable(asmTmp, asmTo);
-        } finally {
-            File.Delete(asmTmp);
-            File.Delete(Path.ChangeExtension(asmTmp, "pdb"));
-            File.Delete(Path.ChangeExtension(asmTmp, "mdb"));
-        }
     }
 }

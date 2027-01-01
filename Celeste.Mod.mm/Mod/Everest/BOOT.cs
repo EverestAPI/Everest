@@ -221,25 +221,17 @@ namespace Celeste.Mod {
                 // initially using the OpenGL driver worked via "--graphics OpenGL" but another user
                 // kept getting the same error but with a different library. turns out an intel driver
                 // still created a D3D11 swapchain, which runs into the same issue of SetDllDirectory being overwritten.
-                // this leaves us with no choice but to inject the path to lib64-win-x64 to the beginning of PATH.
+                // this leaves us with no choice but to inject the path to lib-win-x64 to the beginning of PATH.
                 // fuck microsoft. wasted 3 days debugging this thing.
                 // </rant>
                 // - Snip
                 OldPath = Environment.GetEnvironmentVariable("PATH");
-                string everestLibPath = Path.Combine(Everest.PathGame, $"lib64-win-{(Environment.Is64BitProcess ? "x64" : "x86")}");
+                string everestLibPath = Path.Combine(Everest.PathGame, $"lib-win-{(Environment.Is64BitProcess ? "x64" : "x86")}");
                 Environment.SetEnvironmentVariable("PATH", $"{everestLibPath}{Path.PathSeparator}{OldPath}");
-
-                // Register an unmanaged DLL resolver so that we can take redirect fmod.dll to fmod64.dll
-                AssemblyLoadContext.Default.ResolvingUnmanagedDll += static (_, name) => {
-                    if (!name.Equals("fmod", StringComparison.OrdinalIgnoreCase) && !name.Equals("fmod.dll", StringComparison.OrdinalIgnoreCase))
-                        return IntPtr.Zero;
-
-                    return NativeLibrary.Load("fmod64.dll");
-                };
             } else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
-                EnsureLibPathEnvVarSet("LD_LIBRARY_PATH", Path.Combine(Everest.PathGame, "lib64-linux"));
+                EnsureLibPathEnvVarSet("LD_LIBRARY_PATH", Path.Combine(Everest.PathGame, "lib-linux-x64"));
             else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
-                EnsureLibPathEnvVarSet("DYLD_LIBRARY_PATH", Path.Combine(Everest.PathGame, "lib64-osx"));
+                EnsureLibPathEnvVarSet("DYLD_LIBRARY_PATH", Path.Combine(Everest.PathGame, "lib-osx"));
 
             // If we got here without restarting the process, restart it now if required
             if (didApplySteamSIPHack) {

@@ -32,6 +32,8 @@ public static class EverestSplash {
     /// `--server-postfix` is a string to append to the named pipe client address to not cause issues with multiple instances
     /// </param>
     public static void Main(string[] args) {
+        SetupNativeResolver();
+        
         string targetRenderer = "";
         string postFix = "";
         int runSeconds = 0;
@@ -104,6 +106,20 @@ public static class EverestSplash {
             Console.WriteLine("Close confirmation received");
         });
         window.Run();
+    }
+
+    private static void SetupNativeResolver() {
+        NativeLibrary.SetDllImportResolver(Assembly.GetExecutingAssembly(), Resolver);
+        return;
+        static nint Resolver(string libraryName, Assembly assembly, DllImportSearchPath? dllImportSearchPath) {
+            // SDL3 and FNA3D end in .so.0, which is not a default search alias in dotnet (it only checks for "lib" + libraryName + ".so")
+            // So just redirect those two libraries to the correct paths
+            if (libraryName is "SDL3" or "FNA3D") {
+                return NativeLibrary.Load("lib" + libraryName + ".so.0", assembly, dllImportSearchPath);
+            }
+
+            return NativeLibrary.Load(libraryName, assembly, dllImportSearchPath);
+        }
     }
 }
 

@@ -5,7 +5,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 
 namespace MiniInstaller {
-    public static partial class Program {
+    public static class Program {
         public static int Main(string[] args) {
             // Forward to MonoModRules
             AppDomain.CurrentDomain.SetData("Everest_IsHeadless", args.Contains("headless"));
@@ -25,7 +25,7 @@ namespace MiniInstaller {
             Directory.SetCurrentDirectory(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!);
 
             if (!Globals.SetupPaths()) {
-                // setting up paths failed (Celeste.exe was not found).
+                // setting up paths failed (Celeste.dll was not found).
                 return false;
             }
             
@@ -76,7 +76,6 @@ namespace MiniInstaller {
                 else
                     File.Delete(Path.Combine(Globals.PathGame, "Celeste-icon.png"));
 
-                LibAndDepHandling.DeleteSystemLibs();
                 LibAndDepHandling.SetupNativeLibs();
                 LibAndDepHandling.CopyControllerDB();
 
@@ -89,25 +88,23 @@ namespace MiniInstaller {
 
                 string moddedCeleste = Path.Combine(Globals.PathMiniInstallerWorkspace, "Celeste.dll");
                 string moddedFNA = Path.Combine(Globals.PathMiniInstallerWorkspace, "FNA.dll");
-                string hookGenTempOutput = Path.Combine(Globals.PathMiniInstallerWorkspace, "MMHOOK_" + Path.ChangeExtension(Path.GetFileName(Globals.PathCelesteExe), ".dll"));
-                string tempAppHost = Path.ChangeExtension(moddedCeleste, ".exe");
+                string hookGenTempOutput = Path.Combine(Globals.PathMiniInstallerWorkspace, "MMHOOK_" + Path.GetFileName(Globals.PathCelesteDLL));
 
                 DepCalls.LoadModders();
 
-                string libFNA = Path.Combine(Globals.PathGame, Path.Combine("everest-lib", "FNA.dll"));
-
-                // DepCalls.ConvertToNETCore also converts dependencies; if vanilla is FNA, then the FNA.dll in "orig"
-                // will also be copied to the workspace
-                // (as Backup.Backup applies patch libraries, the FNA.dll in orig will be the copy from "lib-vanilla")
-                //DepCalls.ConvertToNETCore(Path.Combine(Globals.PathOrig, "Celeste.exe"), moddedCeleste);
+                // Bring up the original Celeste.dll to patch
                 File.Copy(Path.Combine(Globals.PathOrig, "Celeste.dll"), moddedCeleste);
 
-                // Always bring FNA from "everest-lib"
-                // XNA Celeste does not ship with FNA.dll, and the "lib-vanilla" version may differ from the one in "everest-lib"
-                File.Copy(libFNA, moddedFNA);
+                // Always bring FNA from "everest-lib", if present
+                // The "lib-vanilla" version may differ from the one in "everest-lib"
+                string libFNA = Path.Combine(Globals.PathGame, Path.Combine("everest-lib", "FNA.dll"));
+                if (File.Exists(libFNA))
+                    File.Copy(libFNA, moddedFNA);
+                else // Otherwise use the vanilla FNA
+                    File.Copy(Path.Combine(Globals.PathOrig, "FNA.dll"), moddedFNA);
 
-                string everestModDLL = Path.ChangeExtension(Globals.PathCelesteExe, ".Mod.mm.dll");
-                string[] mods = new string[] { Globals.PathEverestLib, everestModDLL };
+                string everestModDLL = Path.ChangeExtension(Globals.PathCelesteDLL, ".Mod.mm.dll");
+                string[] mods = [Globals.PathEverestLib, everestModDLL];
 
                 DepCalls.RunMonoMod(moddedFNA, dllPaths: mods); // We need to patch some methods in FNA as well
                 DepCalls.RunMonoMod(moddedCeleste, dllPaths: mods);
@@ -117,20 +114,20 @@ namespace MiniInstaller {
 
                 string tempEverestXml = Path.Combine(Globals.PathMiniInstallerWorkspace, "Celeste.Mod.mm.xml");
                 string tempCelesteXml = Path.Combine(Globals.PathMiniInstallerWorkspace, "Celeste.xml");
-                File.Copy(Path.ChangeExtension(Globals.PathCelesteExe, ".Mod.mm.xml")!, tempEverestXml, overwrite: true);
-                File.Copy(Path.ChangeExtension(Globals.PathCelesteExe, ".xml")!, tempCelesteXml, overwrite: true);
+                File.Copy(Path.ChangeExtension(Globals.PathCelesteDLL, ".Mod.mm.xml")!, tempEverestXml, overwrite: true);
+                File.Copy(Path.ChangeExtension(Globals.PathCelesteDLL, ".xml")!, tempCelesteXml, overwrite: true);
                 XmlDoc.CombineXMLDoc(tempEverestXml, tempCelesteXml);
 
                 // Everything went well, copy files over, prepare the apphost and clean the workspace
-                string hookGenOutput = Path.Combine(Globals.PathGame, "MMHOOK_" + Path.ChangeExtension(Path.GetFileName(Globals.PathCelesteExe), ".dll"));
+                string hookGenOutput = Path.Combine(Globals.PathGame, "MMHOOK_" + Path.GetFileName(Globals.PathCelesteDLL));
                 MiscUtil.MoveExecutable(moddedFNA, Path.Combine(Globals.PathGame, "FNA.dll"));
                 MiscUtil.MoveExecutable(hookGenTempOutput, hookGenOutput);
-                MiscUtil.MoveExecutable(moddedCeleste, Globals.PathEverestDLL);
-                File.Copy(tempCelesteXml, Path.ChangeExtension(Globals.PathCelesteExe, ".xml")!, overwrite: true);
-                LibAndDepHandling.CreateRuntimeConfigFiles(Globals.PathEverestDLL, new string[] { everestModDLL, hookGenOutput });
-                LibAndDepHandling.SetupAppHosts(Globals.PathCelesteExe, Globals.PathEverestDLL, Globals.PathEverestDLL);
+                MiscUtil.MoveExecutable(moddedCeleste, Globals.PathCelesteDLL);
+                File.Copy(tempCelesteXml, Path.ChangeExtension(Globals.PathCelesteDLL, ".xml")!, overwrite: true);
+                LibAndDepHandling.CreateRuntimeConfigFiles(Globals.PathCelesteDLL, [everestModDLL, hookGenOutput]);
+                LibAndDepHandling.SetupAppHosts(Globals.PathApphost, Globals.PathCelesteDLL, Globals.PathCelesteDLL);
 
-                //Directory.Delete(Globals.PathMiniInstallerWorkspace, recursive: true);
+                Directory.Delete(Globals.PathMiniInstallerWorkspace, recursive: true);
 
                 // Setup the XNA/FNA build marker
                 string fnaMarker = Path.Combine(Globals.PathGame, "BuildIsFNA.txt");
@@ -179,102 +176,103 @@ namespace MiniInstaller {
         /// "xmldoc": Only if "xmldoc" is also present, combines xmldocs
         /// </summary>
         public static int FastMode(string[] args) {
-            bool doMainGame = false;
-            bool coreGameCacheRegen = false;
-            bool doFNA = false;
-            bool doHookGen = false;
-            bool doAppHost = false;
-            bool doXmlDoc = false;
-            if (args.Length == 1) {
-                doMainGame = true;
-                doFNA = true;
-                doHookGen = true;
-                doAppHost = true;
-                doXmlDoc = true;
-            } else {
-                doMainGame = args.Contains("maingame");
-                coreGameCacheRegen = args.Contains("coreifier-invalidate-cache");
-                doFNA = args.Contains("fna");
-                doHookGen = args.Contains("hookgen");
-                doAppHost = args.Contains("apphost");
-                doXmlDoc = args.Contains("xmldoc");
-            }
-
-            try {
-                if (!Init()) return 1;
-                Console.WriteLine("Everest MiniInstaller - FastMode");
-
-                using Logger.DisposableTuple _ = Logger.SetupLogger();
-
-                Globals.DetermineInstallPlatform();
-
-                if (!Directory.Exists(Globals.PathOrig)) {
-                    Logger.LogErr("FastMode is unsupported from a fresh installation, run miniinstaller normally first.");
-                    return 1;
-                }
-
-                DepCalls.LoadModders();
-
-                string everestModDLL = Path.ChangeExtension(Globals.PathCelesteExe, ".Mod.mm.dll");
-                string[] mods = new string[] { Globals.PathEverestLib, everestModDLL };
-
-                string coreGameCacheFile = Path.ChangeExtension(Globals.PathCelesteExe, ".CoreGameCache.dll");
-
-                if (doMainGame && !File.Exists(coreGameCacheFile))
-                    coreGameCacheRegen = true;
-
-                if (coreGameCacheRegen && File.Exists(coreGameCacheFile))
-                    File.Delete(coreGameCacheFile);
-
-                if (coreGameCacheRegen) {
-                    // We really only need to coreify celeste
-                    DepCalls.ConvertToNETCoreSingle(Path.Combine(Globals.PathOrig, "Celeste.exe"), coreGameCacheFile);
-                }
-
-                if (doFNA) {
-                    DepCalls.RunMonoMod(Path.Combine(Globals.PathEverestLib, "FNA.dll"), Path.Combine(Globals.PathGame, "FNA.dll"), dllPaths: mods); // We need to patch some methods in FNA as well
-                }
-
-                if (doMainGame) {
-                    DepCalls.RunMonoMod(coreGameCacheFile, Globals.PathEverestDLL, dllPaths: mods);
-                }
-
-                // This should never change no matter the current settings
-                string hookGenOutput = Path.Combine(Globals.PathGame, "MMHOOK_" + Path.ChangeExtension(Path.GetFileName(Globals.PathCelesteExe), ".dll"));
-                if (doHookGen) {
-                    DepCalls.RunHookGen(Globals.PathEverestDLL, Globals.PathCelesteExe);
-                    DepCalls.RunMonoMod(hookGenOutput, dllPaths: mods); // We need to fix some MonoMod crimes, so relink it against the legacy MonoMod layer
-                }
-
-                if (doMainGame) {
-                    // There's usually no reason to do this more than once ever, so don't unless explicitly told
-                    // And assembly references changing is also a rare occasion, so skip it as well
-                    if (doAppHost) {
-                        LibAndDepHandling.CreateRuntimeConfigFiles(Globals.PathEverestDLL, new string[] { everestModDLL, hookGenOutput });
-                        LibAndDepHandling.SetupAppHosts(Globals.PathCelesteExe, Globals.PathEverestDLL, Globals.PathEverestDLL);
-                    }
-
-                    // Combining xml docs is slow, and most of the time not even required
-                    if (doXmlDoc) {
-                        XmlDoc.CombineXMLDoc(Path.ChangeExtension(Globals.PathCelesteExe, ".Mod.mm.xml"), Path.ChangeExtension(Globals.PathCelesteExe, ".xml"));
-                    }
-                }
-            } catch (Exception e) {
-                string msg = e.ToString();
-                Logger.LogLine("");
-                Logger.LogErr(msg);
-                Logger.LogErr("");
-                Logger.LogErr("Installing Everest with FastMode failed.");
-                Logger.LogErr($"Settings: ({nameof(doMainGame)}, {nameof(doFNA)}, {nameof(doHookGen)}, {nameof(doAppHost)}) -> ({doMainGame}, {doFNA}, {doHookGen}, {doAppHost})");
-                Logger.LogErr("Try rerunning fast mode with more settings enabled, otherwise do a full standard run.");
-                return 1;
-            } finally {
-                Environment.SetEnvironmentVariable("MONOMOD_DEPDIRS", "");
-                Environment.SetEnvironmentVariable("MONOMOD_MODS", "");
-                Environment.SetEnvironmentVariable("MONOMOD_DEPENDENCY_MISSING_THROW", "");
-            }
-
-            return 0;
+            throw new NotImplementedException();
+            // bool doMainGame = false;
+            // bool coreGameCacheRegen = false;
+            // bool doFNA = false;
+            // bool doHookGen = false;
+            // bool doAppHost = false;
+            // bool doXmlDoc = false;
+            // if (args.Length == 1) {
+            //     doMainGame = true;
+            //     doFNA = true;
+            //     doHookGen = true;
+            //     doAppHost = true;
+            //     doXmlDoc = true;
+            // } else {
+            //     doMainGame = args.Contains("maingame");
+            //     coreGameCacheRegen = args.Contains("coreifier-invalidate-cache");
+            //     doFNA = args.Contains("fna");
+            //     doHookGen = args.Contains("hookgen");
+            //     doAppHost = args.Contains("apphost");
+            //     doXmlDoc = args.Contains("xmldoc");
+            // }
+            //
+            // try {
+            //     if (!Init()) return 1;
+            //     Console.WriteLine("Everest MiniInstaller - FastMode");
+            //
+            //     using Logger.DisposableTuple _ = Logger.SetupLogger();
+            //
+            //     Globals.DetermineInstallPlatform();
+            //
+            //     if (!Directory.Exists(Globals.PathOrig)) {
+            //         Logger.LogErr("FastMode is unsupported from a fresh installation, run miniinstaller normally first.");
+            //         return 1;
+            //     }
+            //
+            //     DepCalls.LoadModders();
+            //
+            //     string everestModDLL = Path.ChangeExtension(Globals.PathCelesteExe, ".Mod.mm.dll");
+            //     string[] mods = new string[] { Globals.PathEverestLib, everestModDLL };
+            //
+            //     string coreGameCacheFile = Path.ChangeExtension(Globals.PathCelesteExe, ".CoreGameCache.dll");
+            //
+            //     if (doMainGame && !File.Exists(coreGameCacheFile))
+            //         coreGameCacheRegen = true;
+            //
+            //     if (coreGameCacheRegen && File.Exists(coreGameCacheFile))
+            //         File.Delete(coreGameCacheFile);
+            //
+            //     if (coreGameCacheRegen) {
+            //         // We really only need to coreify celeste
+            //         DepCalls.ConvertToNETCoreSingle(Path.Combine(Globals.PathOrig, "Celeste.exe"), coreGameCacheFile);
+            //     }
+            //
+            //     if (doFNA) {
+            //         DepCalls.RunMonoMod(Path.Combine(Globals.PathEverestLib, "FNA.dll"), Path.Combine(Globals.PathGame, "FNA.dll"), dllPaths: mods); // We need to patch some methods in FNA as well
+            //     }
+            //
+            //     if (doMainGame) {
+            //         DepCalls.RunMonoMod(coreGameCacheFile, Globals.PathEverestDLL, dllPaths: mods);
+            //     }
+            //
+            //     // This should never change no matter the current settings
+            //     string hookGenOutput = Path.Combine(Globals.PathGame, "MMHOOK_" + Path.ChangeExtension(Path.GetFileName(Globals.PathCelesteExe), ".dll"));
+            //     if (doHookGen) {
+            //         DepCalls.RunHookGen(Globals.PathEverestDLL, Globals.PathCelesteExe);
+            //         DepCalls.RunMonoMod(hookGenOutput, dllPaths: mods); // We need to fix some MonoMod crimes, so relink it against the legacy MonoMod layer
+            //     }
+            //
+            //     if (doMainGame) {
+            //         // There's usually no reason to do this more than once ever, so don't unless explicitly told
+            //         // And assembly references changing is also a rare occasion, so skip it as well
+            //         if (doAppHost) {
+            //             LibAndDepHandling.CreateRuntimeConfigFiles(Globals.PathEverestDLL, new string[] { everestModDLL, hookGenOutput });
+            //             LibAndDepHandling.SetupAppHosts(Globals.PathCelesteExe, Globals.PathEverestDLL, Globals.PathEverestDLL);
+            //         }
+            //
+            //         // Combining xml docs is slow, and most of the time not even required
+            //         if (doXmlDoc) {
+            //             XmlDoc.CombineXMLDoc(Path.ChangeExtension(Globals.PathCelesteExe, ".Mod.mm.xml"), Path.ChangeExtension(Globals.PathCelesteExe, ".xml"));
+            //         }
+            //     }
+            // } catch (Exception e) {
+            //     string msg = e.ToString();
+            //     Logger.LogLine("");
+            //     Logger.LogErr(msg);
+            //     Logger.LogErr("");
+            //     Logger.LogErr("Installing Everest with FastMode failed.");
+            //     Logger.LogErr($"Settings: ({nameof(doMainGame)}, {nameof(doFNA)}, {nameof(doHookGen)}, {nameof(doAppHost)}) -> ({doMainGame}, {doFNA}, {doHookGen}, {doAppHost})");
+            //     Logger.LogErr("Try rerunning fast mode with more settings enabled, otherwise do a full standard run.");
+            //     return 1;
+            // } finally {
+            //     Environment.SetEnvironmentVariable("MONOMOD_DEPDIRS", "");
+            //     Environment.SetEnvironmentVariable("MONOMOD_MODS", "");
+            //     Environment.SetEnvironmentVariable("MONOMOD_DEPENDENCY_MISSING_THROW", "");
+            // }
+            //
+            // return 0;
         }
     }
 }
