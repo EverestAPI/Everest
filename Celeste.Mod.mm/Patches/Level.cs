@@ -953,19 +953,19 @@ namespace MonoMod {
             for (int i = 0; i < 2; i++) {
                 int idLoc = -1;
 
-                Console.WriteLine("1");
                 // Store the local used for the entityId for later use
                 cursor.GotoNext(
                     instr => instr.MatchLdloc(out idLoc),
                     instr => instr.OpCode == OpCodes.Callvirt && (instr.Operand as MethodReference).GetID()
                         .Contains("HashSet`1<Celeste.EntityID>::Contains"));
-                
-                Console.WriteLine("2"); // There should only be two usages of Celeste.EntityData::Name
+                 // The first switch uses hashes to find the branches, but the second one checks for the input length instead, so the 4th instruction differs
+                 // There should only be two usages of Celeste.EntityData::Name anyway
                 cursor.GotoNext(
                     instr => instr.MatchLdfld("Celeste.EntityData", "Name"), // cursor.Next (get entity name)
                     instr => instr.MatchStloc(out nameLoc), // cursor.Next.Next (save entity name)
-                    instr => instr.MatchLdloc(out _)
-                    //instr => instr.MatchCall("<PrivateImplementationDetails>", "System.UInt32 ComputeStringHash(System.String)")
+                    instr => instr.MatchLdloc(out _),
+                    instr => i == 0 ? instr.MatchCall("<PrivateImplementationDetails>", "System.UInt32 ComputeStringHash(System.String)") :
+                        instr.MatchBrfalse(out _)
                     );
                 
                 // + _currentEntityData = entityData;
@@ -985,7 +985,6 @@ namespace MonoMod {
                 cursor.Index++;
 
                 if (i == 0) {
-                    Console.WriteLine("3");
                     // Go to trigger processing next iteration
                     cursor.GotoNext(MoveType.After, instr => instr.MatchLdfld("Celeste.LevelData", "Triggers"));
                 }
@@ -996,7 +995,6 @@ namespace MonoMod {
             
             // + _currentEntityData = null;
             //   Celeste.ClutterBlockGenerator.Generate();
-            Console.WriteLine("4");
             cursor.GotoNext(MoveType.AfterLabel, instr => instr.MatchCallOrCallvirt("Celeste.ClutterBlockGenerator", "Generate"));
             Instruction oldFinallyEnd = cursor.Next;
             cursor.Emit(OpCodes.Ldnull);
@@ -1008,16 +1006,13 @@ namespace MonoMod {
             }
             
             int v_levelData = -1;
-            Console.WriteLine("5");
             cursor.GotoNext(MoveType.Before, instr => instr.MatchLdloc(out v_levelData), instr => instr.MatchLdfld("Celeste.LevelData", "Triggers"));
             // set global flag _isLoadingTriggers to true
             cursor.EmitLdcI4(1);
             cursor.EmitStsfld(f_isLoadingTriggers);
             int v_entityData = -1;
-            Console.WriteLine("6");
             cursor.GotoNext(instr => instr.MatchLdloc(out v_entityData), instr => instr.MatchLdfld("Celeste.EntityData", "ID"));
             ILLabel continueLabel = null;
-            Console.WriteLine("7");
             cursor.GotoNext(MoveType.After, instr => instr.MatchBrtrue(out continueLabel));
             // add
             // || _IsInDoNotLoadIncreased(levelData, trigger)
@@ -1027,7 +1022,6 @@ namespace MonoMod {
             cursor.EmitLdloc(v_entityData);
             cursor.EmitCall(m_IsInDoNotLoadIncreased);
             cursor.EmitBrtrue(continueLabel);
-            Console.WriteLine("8");
             cursor.GotoNext(MoveType.AfterLabel, instr => instr.MatchLdloc(out _), instr => instr.MatchLdfld("Celeste.LevelData", "FgDecals"));
             oldFinallyEnd = cursor.Next;
             
@@ -1050,9 +1044,7 @@ namespace MonoMod {
             // Patch the winged golden berry so it counts golden deaths as a valid restart
             //  Before: if (this.Session.Dashes == 0 && this.Session.StartedFromBeginning)
             //  After:  if (this.Session.Dashes == 0 && (this.Session.StartedFromBeginning || this.Session.RestartedFromGolden))
-            Console.WriteLine("9");
             cursor.GotoNext(instr => instr.MatchLdfld("Celeste.Session", "Dashes"));
-            Console.WriteLine("10");
             cursor.GotoNext(MoveType.After, instr => instr.MatchLdfld("Celeste.Session", "StartedFromBeginning"));
             cursor.Emit(OpCodes.Brtrue_S, cursor.Next.Next); // turn this into an "or" by adding the strawberry immediately if the first condition is true
             cursor.Emit(OpCodes.Ldarg_0);
@@ -1062,7 +1054,6 @@ namespace MonoMod {
             // Patch the HeartGem handler to always load if HeartIsEnd is set in the map meta
             //  Before: if (!this.Session.HeartGem || this.Session.Area.Mode != AreaMode.Normal)
             //  After:  if (!this.Session.HeartGem || this._PatchHeartGemBehavior(this.Session.Area.Mode) != AreaMode.Normal)
-            Console.WriteLine("11");
             cursor.GotoNext(
                 instr => instr.MatchLdfld("Celeste.Level", "Session"),
                 instr => instr.MatchLdflda("Celeste.Session", "Area"),
@@ -1075,7 +1066,6 @@ namespace MonoMod {
             // Patch Player creation so we avoid ever loading more than one at the same time
             //  Before: Player player = new Player(this.Session.RespawnPoint.Value, spriteMode);
             //  After:  Player player = Level.LoadNewPlayerForLevel(this.Session.RespawnPoint.Value, spriteMode, this);
-            Console.WriteLine("12");
             cursor.GotoNext(instr => instr.MatchNewobj("Celeste.Player"));
             cursor.Emit(OpCodes.Ldarg_0);
             cursor.Next.OpCode = OpCodes.Call;
@@ -1087,7 +1077,6 @@ namespace MonoMod {
             // Patch this bit of code to use GFX.SceneryTiles instead of creating the same tileset again
             //  before: Tileset tileset = new Tileset(GFX.Game["tilesets/scenery"], 8, 8);
             //  after:  Tileset tileset = GFX.SceneryTiles;
-            Console.WriteLine("13");
             cursor.GotoNext(MoveType.AfterLabel,
                     instr => instr.MatchLdsfld("Celeste.GFX", "Game"),
                     instr => instr.MatchLdstr("tilesets/scenery")
@@ -1134,7 +1123,6 @@ namespace MonoMod {
             //  after:  if (!levelData.DelayAltMusic || !Transitioning) { ... }
             ILLabel setAltMusicLabel = cursor.DefineLabel();
 
-            Console.WriteLine("14");
             cursor.GotoNext(MoveType.After,
                     instr => instr.MatchLdfld("Celeste.LevelData", "DelayAltMusic")
                 );
@@ -1263,7 +1251,6 @@ namespace MonoMod {
             CoreModule.Settings.DebugMap.Pressed
             */
 
-            Console.WriteLine("15");
             cursor.GotoNext(instr => instr.MatchCall("Monocle.MInput", "get_Keyboard"),
                 instr => instr.GetIntOrNull() == 9,
                 instr => instr.MatchCallvirt("Monocle.MInput/KeyboardData", "Pressed"));
