@@ -19,6 +19,7 @@ namespace Celeste {
     static class patch_Audio {
 
         private static FMOD.Studio.System system;
+        private static FMOD.System lowLevelSystem;
         private static bool ready;
         private static ATTRIBUTES_3D attributes3d;
         public static FMOD.Studio.System System => system;
@@ -51,6 +52,7 @@ namespace Celeste {
             if (Everest.Flags.IsHeadless) {
                 // Stub out audio system
                 system = new FMOD.Studio.System(IntPtr.Zero);
+                lowLevelSystem = new FMOD.System(IntPtr.Zero);
                 return;
             }
 
@@ -64,9 +66,10 @@ namespace Celeste {
                     flags = FMOD.Studio.INITFLAGS.LIVEUPDATE;
 
                 CheckFmod(FMOD.Studio.System.create(out system));
-
+                Console.WriteLine("FMOD: 0x" + 131860.ToString("X8"));
+                
                 // The following snippet is missing on XNA
-                system.getCoreSystem(out var lowLevelSystem);
+                system.getCoreSystem(out lowLevelSystem);
                 if (SDL.SDL_GetPlatform().Equals("Linux"))
                     FMOD_SDL_Register(lowLevelSystem.handle);
 
@@ -88,6 +91,7 @@ namespace Celeste {
             Audio.Banks.UI = Audio.Banks.Load("ui", false);
             Audio.Banks.DlcMusic = Audio.Banks.Load("dlc_music", false);
             Audio.Banks.DlcSfxs = Audio.Banks.Load("dlc_sfx", false);
+            Audio.Banks.V15 = Audio.Banks.Load("V15", false);
 
             // Prepopulate cachedPaths and usedGuids as both are being used directly.
             foreach (Bank bank in patch_Banks.Banks.Values) {
