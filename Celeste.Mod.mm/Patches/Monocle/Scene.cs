@@ -1,6 +1,10 @@
 ﻿using Celeste;
 using Celeste.Mod.Registry;
+using Mono.Cecil;
+using Monocle;
 using MonoMod;
+using MonoMod.Cil;
+using MonoMod.Utils;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,6 +13,7 @@ using System.Threading;
 
 namespace Monocle {
     class patch_Scene : Scene {
+        public event Action OnStartOfFrame;
 
 #pragma warning disable CS0414
         [MonoModIgnore]
@@ -40,8 +45,16 @@ namespace Monocle {
                     return types.SelectMany(x => ((patch_Tracker)Tracker).GetEntitiesTrackIfNeeded(x));
             }
         }
-        
+
+        internal void ClearOnStartOfFrame() => OnStartOfFrame = null;
         internal void ClearOnEndOfFrame() => OnEndOfFrame = null;
+
+        [MonoModIgnore]
+        [PatchSceneBeforeUpdate]
+        public extern void BeforeUpdate();
+
+        private void InvokeOnStartOfFrame()
+            => Interlocked.Exchange(ref OnStartOfFrame, null)?.Invoke();
 
         [MonoModReplace]
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -60,6 +73,34 @@ namespace Monocle {
                     }
                 }
             }
+        }
+    }
+}
+
+namespace MonoMod {
+    /// <summary>
+    /// Patch <see cref="patch_Scene.BeforeUpdate"/> to invoke <see cref="patch_Scene.OnStartOfFrame"/>.
+    /// </summary>
+    [MonoModCustomMethodAttribute(nameof(MonoModRules.PatchSceneBeforeUpdate))]
+    class PatchSceneBeforeUpdateAttribute : Attribute { }
+
+    public static partial class MonoModRules {
+        public static void PatchSceneBeforeUpdate(ILContext il, CustomAttribute attrib) {
+            MethodDefinition m_Scene_InvokeOnStartOfFrame = il.Method.DeclaringType.FindMethod("InvokeOnStartOfFrame")!;
+
+            ILCursor cursor = new(il);
+
+            // invoke `OnStartOfFrame` at the very end of the method
+            // ```diff
+            //   ...
+            //   Entities.UpdateLists();
+            //   TagLists.UpdateLists();
+            //   RendererList.UpdateLists();
+            // + InvokeOnStartOfFrame();
+            // ```
+            cursor.GotoNext(MoveType.Before, instr => instr.MatchRet());
+            cursor.EmitLdarg0();
+            cursor.EmitCall(m_Scene_InvokeOnStartOfFrame);
         }
     }
 }
