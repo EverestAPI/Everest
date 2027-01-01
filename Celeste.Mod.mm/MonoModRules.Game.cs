@@ -88,7 +88,7 @@ namespace MonoMod {
             CurrentGameVersion = gameVer;
 
             // Determine if this is a Steam build
-            bool isSteamworks = modder.Module.AssemblyReferences.Any(a => a.Name.Contains("Steamworks"));
+            bool isSteamworks = modder.Module.GetType("Celeste.Network").Methods.Any(m => m.Name.StartsWith("SteamAPI"));
 
             // Set up game flags
             // These will be passed onto mods through InitMMFlags

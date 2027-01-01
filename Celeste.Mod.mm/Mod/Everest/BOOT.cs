@@ -2,7 +2,6 @@
 using Celeste.Mod.Helpers;
 using Monocle;
 using MonoMod;
-using Steamworks;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -171,8 +170,13 @@ namespace Celeste.Mod {
         [MonoModPatch("RestartViaLauncher")]
         [MonoModReplace]
         private static bool RestartViaSteam() {
-            return SteamAPI.RestartAppIfNecessary(new AppId_t(504230));
+            return SteamAPI_RestartAppIfNecessary(504230);
         }
+        
+        [MonoModIfFlag("Steamworks")]
+        [DllImport("steam_api", CallingConvention = CallingConvention.Cdecl)]
+        [return: MarshalAs(UnmanagedType.I1)]
+        private static extern bool SteamAPI_RestartAppIfNecessary(uint appid);
 
         [MonoModIfFlag("NoLauncher")]
         [MonoModPatch("RestartViaLauncher")]
