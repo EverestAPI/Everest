@@ -45,6 +45,7 @@ namespace Celeste {
         private static HashSet<string> _LoadStrings; // Generated in MonoModRules.PatchLevelLoader
 
         public SubHudRenderer SubHudRenderer;
+        public PixelHudRenderer PixelHudRenderer;
 
         // we want to expose `ShouldCreateCassetteManager` to `CassetteListener` without modifying its visibility, so create an internal property that forwards to it
         [MonoModIgnore]
@@ -1282,6 +1283,7 @@ namespace MonoMod {
         }
 
         public static void PatchLevelRender(ILContext context, CustomAttribute attrib) {
+            FieldDefinition f_PixelHudRenderer = context.Method.DeclaringType.FindField("PixelHudRenderer");
             FieldDefinition f_SubHudRenderer = context.Method.DeclaringType.FindField("SubHudRenderer");
 
             /* We expect something similar enough to the following:
@@ -1290,6 +1292,7 @@ namespace MonoMod {
                 this.HudRenderer.Render(this);
             }
             and we want to prepend it with:
+            this.PixelHudRenderer.Render(this);
             this.SubHudRenderer.Render(this);
             */
 
@@ -1299,6 +1302,10 @@ namespace MonoMod {
             // Retrieve a reference to Renderer.Render(Scene) from the following this.HudRenderer.Render(this)
             cursor.FindNext(out ILCursor[] render, instr => instr.MatchCallvirt("Monocle.Renderer", "Render"));
             MethodReference m_Renderer_Render = (MethodReference) render[0].Next.Operand;
+
+            cursor.Emit(OpCodes.Ldfld, f_PixelHudRenderer);
+            cursor.Emit(OpCodes.Ldarg_0);
+            cursor.Emit(OpCodes.Callvirt, m_Renderer_Render);
 
             cursor.Emit(OpCodes.Ldfld, f_SubHudRenderer);
             cursor.Emit(OpCodes.Ldarg_0);
