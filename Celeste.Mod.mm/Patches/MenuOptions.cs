@@ -8,8 +8,8 @@ using Microsoft.Xna.Framework;
 namespace Celeste {
     class patch_MenuOptions {
 
-        public static extern TextMenu orig_Create(bool inGame = false, EventInstance snapshot = null);
-        public static TextMenu Create(bool inGame = false, EventInstance snapshot = null) {
+        public static extern TextMenu orig_Create(bool inGame = false, EventInstance snapshot = default);
+        public static TextMenu Create(bool inGame = false, EventInstance snapshot = default) {
 
             // Create the original options menu
             patch_TextMenu menu = (patch_TextMenu) orig_Create(inGame, snapshot);

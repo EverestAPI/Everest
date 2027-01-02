@@ -8,8 +8,8 @@ namespace Celeste {
         public extern void orig_Apply(bool forceSixteenthNoteHack = false);
         public new void Apply(bool forceSixteenthNoteHack = false) {
             orig_Apply(forceSixteenthNoteHack);
-            if (AmbienceVolume.HasValue)
-                Audio.CurrentAmbienceEventInstance?.setVolume(AmbienceVolume.Value);
+            if (AmbienceVolume.HasValue && Audio.CurrentAmbienceEventInstance.isValid())
+                Audio.CurrentAmbienceEventInstance.setVolume(AmbienceVolume.Value);
         }
 
         public void Apply() {

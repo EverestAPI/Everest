@@ -53,23 +53,6 @@ public static class MiscUtil {
         }
     }
     
-    public static bool IsSystemLibrary(string file) {
-        if (Path.GetExtension(file) != ".dll")
-            return false;
-
-        if (Path.GetFileName(file).StartsWith("System.") && !Globals.EverestSystemLibs.Contains(Path.GetFileName(file)))
-            return true;
-
-        return new string[] {
-            "mscorlib.dll",
-            "Mono.Posix.dll",
-            "Mono.Security.dll"
-        }.Any(name => Path.GetFileName(file).Equals(name, StringComparison.OrdinalIgnoreCase));
-    }
-
-    public static bool IsSteamworksNet(string file) {
-        return Path.GetFileName(file).Equals("Steamworks.NET.dll", StringComparison.OrdinalIgnoreCase);
-    }
     // This is not "pure" but I guess it also somewhat fits here
     public static void MoveExecutable(string srcPath, string dstPath) {
         File.Move(srcPath, dstPath, overwrite: true);

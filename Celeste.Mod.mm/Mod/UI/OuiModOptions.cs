@@ -183,7 +183,7 @@ namespace Celeste.Mod.UI {
                 Scene.Remove(menu);
             }
 
-            menu = CreateMenu(false, null);
+            menu = CreateMenu(false, default);
             startSearching = AddSearchBox(menu, Overworld);
 
             if (selected >= 0) {

@@ -25,9 +25,7 @@ namespace Microsoft.Xna.Framework.Input {
                 if (int.TryParse(cfgEnv, out int cfgEnvVal))
                     UseNewInputDriver = cfgEnvVal == 1;
 
-            orig_ctor_Keyboard();
         }
-        private static extern void orig_ctor_Keyboard();
 
         public static extern KeyboardState orig_GetState();
         public static KeyboardState GetState() {

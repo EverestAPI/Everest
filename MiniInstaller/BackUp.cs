@@ -15,36 +15,28 @@ public static class BackUp {
         }
 
         // Backup the game executable (+ PDB if we have one)
-        Backup(Globals.PathCelesteExe);
-        Backup(Path.ChangeExtension(Globals.PathCelesteExe, ".pdb"));
+        Backup(Globals.PathCelesteDLL);
+        Backup(Path.ChangeExtension(Globals.PathCelesteDLL, ".pdb"));
 
         // Backup game dependencies
-        BackupPEDeps(Path.Combine(Globals.PathOrig, Path.GetRelativePath(Globals.PathGame, Globals.PathCelesteExe)), Globals.PathGame);
+        BackupPEDeps(Path.Combine(Globals.PathOrig, Path.GetRelativePath(Globals.PathGame, Globals.PathCelesteDLL)), Globals.PathGame);
 
-        // Backup all system libraries explicitly, as we'll delete those
-        foreach (string file in Directory.GetFiles(Globals.PathGame)) {
-            if (MiscUtil.IsSystemLibrary(file))
-                Backup(file);
-        }
-
-        // Backup MonoKickstart executable / config (for Linux + MacOS)
+        // Backup executable / config (for Linux + MacOS)
         Backup(Path.Combine(Globals.PathOSXExecDir ?? Globals.PathGame, "Celeste"));
-        Backup(Path.Combine(Globals.PathGame, "Celeste.bin.x86"));
-        Backup(Path.Combine(Globals.PathGame, "Celeste.bin.x86_64"));
-        Backup(Path.Combine(Globals.PathGame, "monoconfig"));
-        Backup(Path.Combine(Globals.PathGame, "monomachineconfig"));
+        Backup(Path.Combine(Globals.PathGame, "Celeste.x86_64"));
+        Backup(Path.Combine(Globals.PathGame, "Celeste.aarch64"));
         Backup(Path.Combine(Globals.PathGame, "FNA.dll.config"));
+        Backup(Path.Combine(Globals.PathGame, "Celeste.dll.config"));
 
         // Backup native libraries
         foreach (string libName in Globals.WindowsNativeLibFileNames)
             Backup(Path.Combine(Globals.PathGame, libName));
-        Backup(Path.Combine(Globals.PathGame, "lib"));
+        Backup(Path.Combine(Globals.PathGame, "libaarch64"));
         Backup(Path.Combine(Globals.PathGame, "lib64"));
         if (Globals.PathOSXExecDir != null)
             Backup(Path.Combine(Globals.PathOSXExecDir, "osx"));
 
         // Backup misc files
-        Backup(Globals.PathCelesteExe + ".config");
         Backup(Path.Combine(Globals.PathGame, "gamecontrollerdb.txt"));
 
         // Apply patch vanilla libraries

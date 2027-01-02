@@ -21,7 +21,8 @@ namespace Celeste.Mod.Entities {
         public override void OnStay(Player player) {
             float ambienceVolume = Calc.ClampedMap(GetPositionLerp(player, positionMode), 0f, 1f, from, to);
             ((patch_AudioState) SceneAs<Level>().Session.Audio).AmbienceVolume = ambienceVolume;
-            Audio.CurrentAmbienceEventInstance?.setVolume(ambienceVolume);
+            if (Audio.CurrentAmbienceEventInstance.isValid()) 
+                Audio.CurrentAmbienceEventInstance.setVolume(ambienceVolume);
         }
     }
 }

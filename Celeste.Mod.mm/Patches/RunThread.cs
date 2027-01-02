@@ -77,7 +77,7 @@ namespace Celeste {
                         // Even if a background thread lives on for way too long, give it some
                         // time to recognize that the game is shutting down before discarding it.
                         if (timeout == null)
-                            timeout = DateTime.UtcNow + TimeSpan.FromSeconds(5);
+                            timeout = DateTime.UtcNow + Compatability.TimeSpan.FromSeconds(5);
                         if ((DateTime.UtcNow - timeout.Value).Ticks >= 0) {
                             lock (threads) {
                                 Logger.Verbose("RunThread.WaitAll", $"Background thread taking too long, discarding it.\n{threadInfos[0]}");

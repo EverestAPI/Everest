@@ -96,7 +96,7 @@ namespace Celeste.Mod.UI {
             Audio.SetAmbience(audioPrevAmbience);
             Audio.Play(SFX.ui_main_whoosh_large_out);
 
-            if (playing != null)
+            if (playing.isValid())
                 Audio.Stop(playing);
 
             Focused = false;
@@ -119,7 +119,7 @@ namespace Celeste.Mod.UI {
             base.SceneEnd(scene);
 
             // handle leaving the scene in non-conventional ways while in sound test (like debug commands).
-            if (playing != null)
+            if (playing.isValid())
                 Audio.Stop(playing);
         }
 
@@ -156,7 +156,7 @@ namespace Celeste.Mod.UI {
                 UpdateDigits(selectedDigit, +1);
 
             } else if (Input.MenuConfirm.Pressed) {
-                if (playing != null)
+                if (playing.isValid())
                     Audio.Stop(playing);
                 if (!string.IsNullOrEmpty(selectedPath)) {
                     playing = playWithMusicParams(selectedPath, musicParams);
@@ -184,9 +184,9 @@ namespace Celeste.Mod.UI {
 
         private static EventInstance playWithMusicParams(string path, Dictionary<string, float> musicParams) {
             EventInstance eventInstance = Audio.CreateInstance(path);
-            if (eventInstance != null) {
+            if (eventInstance.isValid()) {
                 foreach (KeyValuePair<string, float> musicParam in musicParams) {
-                    eventInstance.setParameterValue(musicParam.Key, musicParam.Value);
+                    eventInstance.setParameterByName(musicParam.Key, musicParam.Value);
                 }
                 eventInstance.start();
                 eventInstance.release();
@@ -237,14 +237,14 @@ namespace Celeste.Mod.UI {
             for (int i = 0; i <= 1; i++) {
                 bankI += digits[i] * (int) Math.Pow(0x10, (2 - 1) - i);
             }
-            if (bankI >= banks.Length || !(banks[bankI]?.isValid() ?? false))
+            if (bankI >= banks.Length || !(banks[bankI].isValid()))
                 return;
 
             Bank bank = banks[bankI];
             selectedBankPath = patch_Audio.GetBankName(bank);
 
             bank.getEventList(out EventDescription[] events);
-            List<string> paths = events.Where(e => e?.isValid() ?? false).Select(e => patch_Audio.GetEventName(e)).ToList();
+            List<string> paths = events.Where(e => e.isValid()).Select(patch_Audio.GetEventName).ToList();
             paths.Sort();
 
             int eventI = 0;
@@ -257,17 +257,17 @@ namespace Celeste.Mod.UI {
             selectedPath = paths[eventI];
 
             EventDescription eventDescription = Audio.GetEventDescription(selectedPath);
-            if (eventDescription != null) {
-                eventDescription.getParameterCount(out int parameterCount);
+            if (eventDescription.isValid()) {
+                eventDescription.getParameterDescriptionCount(out int parameterCount);
                 List<string> paramNames = new List<string>();
                 for (int i = 0; i < parameterCount; i++) {
-                    eventDescription.getParameterByIndex(i, out PARAMETER_DESCRIPTION param);
+                    eventDescription.getParameterDescriptionByIndex(i, out PARAMETER_DESCRIPTION param);
                     paramNames.Add(param.name);
                 }
                 paramNames.Sort();
 
                 foreach (string paramName in paramNames) {
-                    eventDescription.getParameter(paramName, out PARAMETER_DESCRIPTION param);
+                    eventDescription.getParameterDescriptionByName(paramName, out PARAMETER_DESCRIPTION param);
 
                     if (param.maximum == param.minimum) {
                         continue;
@@ -285,7 +285,7 @@ namespace Celeste.Mod.UI {
                                 musicParams[param.name] = newValue;
 
                                 if (playingPath == selectedPath) {
-                                    playing.setParameterValue(param.name, newValue);
+                                    playing.setParameterByName(param.name, newValue);
                                 }
                             }));
                     } else {
@@ -295,7 +295,7 @@ namespace Celeste.Mod.UI {
                                 musicParams[param.name] = value;
 
                                 if (playingPath == selectedPath) {
-                                    playing.setParameterValue(param.name, value);
+                                    playing.setParameterByName(param.name, value);
                                 }
                             }));
                     }
@@ -305,7 +305,7 @@ namespace Celeste.Mod.UI {
 
         private float getParamValueOrDefault(PARAMETER_DESCRIPTION param) {
             if (playingPath == selectedPath) {
-                playing.getParameterValue(param.name, out _, out float result);
+                playing.getParameterByName(param.name, out _, out float result);
                 return result;
             }
             return param.defaultvalue;

@@ -12,56 +12,34 @@ using System.Text.RegularExpressions;
 namespace MiniInstaller;
 
 public static class LibAndDepHandling {
-    public static void DeleteSystemLibs() {
-        Logger.LogLine("Deleting system libraries");
-
-        foreach (string file in Directory.GetFiles(Globals.PathGame)) {
-            if (!MiscUtil.IsSystemLibrary(file))
-                continue;
-            Logger.LogLine($"Deleting {file}");
-            File.Delete(file);
-        }
-    }
-
     public static void SetupNativeLibs() {
-        string[] libSrcs; // Later entries take priority
+        List<string> libSrcs; // Later entries take priority
         string libDstDir;
-        string steamworksLibSrc;
-        Dictionary<string, string> dllMap = new Dictionary<string, string>();
 
         switch (Globals.Platform) {
             case Globals.InstallPlatform.Windows: {
                 // Setup Windows native libs
-                if (Environment.Is64BitOperatingSystem) {
-                    steamworksLibSrc = Path.Combine(Globals.PathEverestLib, "lib64-win-x64", "Steamworks.NET.dll");
-                    libSrcs = new string[] { Path.Combine(Globals.PathEverestLib, "lib64-win-x64"), Path.Combine(Globals.PathGame, "runtimes", "win-x64", "native") };
-                    libDstDir = Path.Combine(Globals.PathGame, "lib64-win-x64");
-                    dllMap.Add("fmodstudio64.dll", "fmodstudio.dll");
-                } else {
-                    // We can take some native libraries from the vanilla install
-                    steamworksLibSrc = Path.Combine(Globals.PathEverestLib, "lib64-win-x86", "Steamworks.NET.dll");
-                    libSrcs = new string[] {
-                        Path.Combine(Globals.PathOrig, "fmod.dll"), Path.Combine(Globals.PathOrig, "fmodstudio.dll"),
-                        Path.Combine(Globals.PathEverestLib, "lib64-win-x86"), Path.Combine(Globals.PathGame, "runtimes", "win-x86", "native")
-                    };
-                    libDstDir = Path.Combine(Globals.PathGame, "lib64-win-x86");
+                libSrcs = [Path.Combine(Globals.PathEverestLib, "lib-win-x64"), Path.Combine(Globals.PathGame, "runtimes", "win-x64", "native")];
+                foreach (string libFile in Globals.WindowsNativeLibFileNames) {
+                    libSrcs.Add(Path.Combine(Globals.PathOrig, libFile));
                 }
+                libDstDir = Path.Combine(Globals.PathGame, "lib-win-x64");
             } break;
             case Globals.InstallPlatform.Linux: {
                 // Setup Linux native libs
-                steamworksLibSrc = Path.Combine(Globals.PathEverestLib, "lib64-linux", "Steamworks.NET.dll");
-                libSrcs = new string[] { Path.Combine(Globals.PathOrig, "lib64"), Path.Combine(Globals.PathEverestLib, "lib64-linux"), Path.Combine(Globals.PathGame, "runtimes", "linux-x64", "native") };
-                libDstDir = Path.Combine(Globals.PathGame, "lib64-linux");
-                MiscUtil.ParseMonoNativeLibConfig(Path.Combine(Globals.PathOrig, "Celeste.exe.config"), "linux", dllMap, "lib{0}.so");
-                MiscUtil.ParseMonoNativeLibConfig(Path.Combine(Globals.PathOrig, "FNA.dll.config"), "linux", dllMap, "lib{0}.so");
+                libSrcs = [Path.Combine(Globals.PathOrig, "lib64"), Path.Combine(Globals.PathEverestLib, "lib-linux-x64"), Path.Combine(Globals.PathGame, "runtimes", "linux-x64", "native")];
+                libDstDir = Path.Combine(Globals.PathGame, "lib-linux-x64");
+                // Copy the config files from orig
+                File.Copy(Path.Combine(Globals.PathOrig, "Celeste.dll.config"), "Celeste.dll.config", true);
+                File.Copy(Path.Combine(Globals.PathOrig, "FNA.dll.config"), "FNA.dll.config", true);
             } break;
             case Globals.InstallPlatform.MacOS:{
                 // Setup MacOS native libs
-                steamworksLibSrc = Path.Combine(Globals.PathEverestLib, "lib64-osx", "Steamworks.NET.dll");
-                libSrcs = new string[] { Path.Combine(Globals.PathOrig, "osx"), Path.Combine(Globals.PathEverestLib, "lib64-osx"), Path.Combine(Globals.PathGame, "runtimes", "osx", "native") };
-                libDstDir = Path.Combine(Globals.PathGame, "lib64-osx");
-                MiscUtil.ParseMonoNativeLibConfig(Path.Combine(Globals.PathOrig, "Celeste.exe.config"), "osx", dllMap, "lib{0}.dylib");
-                MiscUtil.ParseMonoNativeLibConfig(Path.Combine(Globals.PathOrig, "FNA.dll.config"), "osx", dllMap, "lib{0}.dylib");
+                libSrcs = [Path.Combine(Globals.PathOrig, "osx"), Path.Combine(Globals.PathEverestLib, "lib-osx"), Path.Combine(Globals.PathGame, "runtimes", "osx", "native")];
+                libDstDir = Path.Combine(Globals.PathGame, "lib-osx");
+                // Copy the config files from orig
+                File.Copy(Path.Combine(Globals.PathOrig, "Celeste.dll.config"), "Celeste.dll.config", true);
+                File.Copy(Path.Combine(Globals.PathOrig, "FNA.dll.config"), "FNA.dll.config", true);
             } break;
             default: return;
         }
@@ -71,48 +49,25 @@ public static class LibAndDepHandling {
             Directory.CreateDirectory(libDstDir);
 
         foreach (string libSrc in libSrcs) {
-            if (!Directory.Exists(libSrc))
+            if (!Directory.Exists(libSrc) && !File.Exists(libSrc))
                 continue;
-
-            void CopyNativeLib(string src, string dst) {
-                string symlinkPath = null;
-                if (dllMap.TryGetValue(Path.GetFileName(dst), out string mappedName)) {
-                    // On Linux, additionally create a symlink for the unmapped path
-                    // Luckilfy for us only Linux requires such symlinks, as Windows can't create them
-                    if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
-                        symlinkPath = dst;
-
-                    dst = Path.Combine(Path.GetDirectoryName(dst), mappedName);
-                }
-
-                File.Copy(src, dst, overwrite: true);
-
-                if (symlinkPath != null && symlinkPath != dst) {
-                    File.Delete(symlinkPath);
-                    File.CreateSymbolicLink(symlinkPath, Path.GetRelativePath(Path.GetDirectoryName(symlinkPath)!, dst));
-                }
-            }
 
             if (File.Exists(libSrc)) {
                 string libDst = Path.Combine(libDstDir, Path.GetFileName(libSrc));
                 Logger.LogLine($"Copying native library from {libSrc} -> {libDst}");
-                CopyNativeLib(libSrc, libDst);
+                File.Copy(libSrc, libDst, overwrite: true);
             } else if (Directory.Exists(libSrc)) {
                 Logger.LogLine($"Copying native libraries from {libSrc} -> {libDstDir}");
                 foreach (string fileSrc in Directory.GetFiles(libSrc))
-                    CopyNativeLib(fileSrc, Path.Combine(libDstDir, Path.GetRelativePath(libSrc, fileSrc)));
+                    File.Copy(fileSrc, Path.Combine(libDstDir, Path.GetRelativePath(libSrc, fileSrc)), overwrite: true);
             }
         }
-
-        // Copy our Steamworks.NET.dll
-        string steamworksLibDst = Path.Combine(Globals.PathGame, "Steamworks.NET.dll");
-        File.Copy(steamworksLibSrc, steamworksLibDst, overwrite: true);
 
         // Delete old libraries
         foreach (string libFile in Globals.WindowsNativeLibFileNames)
             File.Delete(Path.Combine(Globals.PathGame, libFile));
 
-        foreach (string libDir in new string[] { "lib", "lib64", "everest-lib64", "runtimes" }) {
+        foreach (string libDir in new string[] { "libaarch64", "lib64", "everest-lib64", "runtimes" }) {
             if (Directory.Exists(Path.Combine(Globals.PathGame, libDir)))
                 Directory.Delete(Path.Combine(Globals.PathGame, libDir), recursive: true);
         }
@@ -237,47 +192,37 @@ public static class LibAndDepHandling {
         }
     }
 
-    public static void SetupAppHosts(string appExe, string appDll, string resDll = null) {
+    public static void SetupAppHosts(string appApphost, string appDll, string resDll = null) {
         // We only support setting copying the host resources on Windows
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             resDll = null;
-
-        // Delete MonoKickstart files
-        File.Delete(Path.ChangeExtension(appExe, ".bin.x86"));
-        File.Delete(Path.ChangeExtension(appExe, ".bin.x86_64"));
-        File.Delete($"{appExe}.config");
-        File.Delete(Path.Combine(Path.GetDirectoryName(appExe), "monoconfig"));
-        File.Delete(Path.Combine(Path.GetDirectoryName(appExe), "monomachineconfig"));
-        File.Delete(Path.Combine(Path.GetDirectoryName(appExe), "FNA.dll.config"));
 
         string hostsDir = Path.Combine(Globals.PathGame, "piton-apphosts");
 
         switch (Globals.Platform) {
             case Globals.InstallPlatform.Windows: {
                 // Bind Windows apphost
-                Logger.LogLine($"Binding Windows {(Environment.Is64BitOperatingSystem ? "64" : "32")} bit apphost {appExe}");
+                Logger.LogLine($"Binding Windows apphost {appApphost}");
                 HostWriter.CreateAppHost(
-                    Path.Combine(hostsDir, $"win.{(Environment.Is64BitOperatingSystem ? "x64" : "x86")}.exe"),
-                    appExe, Path.GetRelativePath(Path.GetDirectoryName(appExe), appDll),
+                    Path.Combine(hostsDir, "win.x64.exe"),
+                    appApphost, Path.GetRelativePath(Path.GetDirectoryName(appApphost), appDll),
                     assemblyToCopyResorcesFrom: resDll,
                     windowsGraphicalUserInterface: true
                 );
             } break;
             case Globals.InstallPlatform.Linux:{
                 // Bind Linux apphost
-                Logger.LogLine($"Binding Linux apphost {Path.ChangeExtension(appExe, null)}");
-                HostWriter.CreateAppHost(Path.Combine(hostsDir, "linux"), Path.ChangeExtension(appExe, null), Path.GetRelativePath(Path.GetDirectoryName(appExe), appDll));
-                File.Delete(Globals.PathCelesteExe);
+                Logger.LogLine($"Binding Linux apphost {appApphost}");
+                HostWriter.CreateAppHost(Path.Combine(hostsDir, "linux"), appApphost, Path.GetRelativePath(Path.GetDirectoryName(appApphost), appDll));
             } break;
             case Globals.InstallPlatform.MacOS: {
                 // Bind OS X apphost
-                Logger.LogLine($"Binding OS X apphost {Path.ChangeExtension(appExe, null)}");
-                HostWriter.CreateAppHost(Path.Combine(hostsDir, "osx"), Path.ChangeExtension(appExe, null), Path.GetRelativePath(Path.GetDirectoryName(appExe), appDll));
+                Logger.LogLine($"Binding OS X apphost {appApphost}");
+                HostWriter.CreateAppHost(Path.Combine(hostsDir, "osx"), appApphost, Path.GetRelativePath(Path.GetDirectoryName(appApphost), appDll));
 
-                File.Delete(Path.Combine(Globals.PathOSXExecDir, Path.GetFileNameWithoutExtension(appExe)));
-                File.CreateSymbolicLink(Path.Combine(Globals.PathOSXExecDir, Path.GetFileNameWithoutExtension(appExe)),
-                                        Path.GetRelativePath(Globals.PathOSXExecDir, Path.ChangeExtension(appExe, null)));
-                File.Delete(Globals.PathCelesteExe);
+                File.Delete(Path.Combine(Globals.PathOSXExecDir, Path.GetFileName(appApphost)));
+                File.CreateSymbolicLink(Path.Combine(Globals.PathOSXExecDir, Path.GetFileName(appApphost)),
+                                         Path.GetRelativePath(Globals.PathOSXExecDir, appApphost));
             } break;
         }
     }

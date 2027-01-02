@@ -159,7 +159,7 @@ namespace Celeste.Mod.UI {
                 Scene.Remove(menu);
             }
 
-            menu = (patch_TextMenu) CreateMenu(false, null);
+            menu = (patch_TextMenu) CreateMenu(false, default);
 
             if (selected >= 0) {
                 menu.Selection = selected;

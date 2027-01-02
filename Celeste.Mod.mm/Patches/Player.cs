@@ -305,7 +305,7 @@ namespace Celeste {
             orig_SceneEnd(scene);
 
             // if we are not entering PICO-8 or the Reflection Fall cutscene...
-            if (!(patch_Engine.NextScene is Pico8.Emulator) && !(patch_Engine.NextScene is OverworldReflectionsFall)) {
+            if (!(patch_Engine.NextScene is Pico8.CartridgeScene) && !(patch_Engine.NextScene is OverworldReflectionsFall)) {
                 // make sure references to the previous level don't leak if hot reloading inside of a trigger.
                 triggersInside?.Clear();
                 temp?.Clear();

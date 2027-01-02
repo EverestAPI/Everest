@@ -47,11 +47,12 @@ public static class InGameUpdaterHelper {
     }
 
     public static void EnsureGameIsWriteable() {
-        MiscUtil.EnsureFileIsWriteable(Globals.PathCelesteExe);
-        MiscUtil.EnsureFileIsWriteable(Globals.PathEverestDLL);
+        MiscUtil.EnsureFileIsWriteable(Globals.PathCelesteDLL);
+        // Ensure the windows apphost is writable too, windows is finicky with these things
+        MiscUtil.EnsureFileIsWriteable(Globals.PathApphost);
 
-        if ((!File.Exists(Globals.PathCelesteExe) || CanReadWrite(Globals.PathCelesteExe)) &&
-            (!File.Exists(Globals.PathEverestDLL) || CanReadWrite(Globals.PathEverestDLL)))
+        if ((!File.Exists(Globals.PathCelesteDLL) || CanReadWrite(Globals.PathCelesteDLL)) &&
+            (!File.Exists(Globals.PathApphost) || CanReadWrite(Globals.PathApphost)))
             return;
 
         Logger.LogErr("Celeste is not read-writeable - waiting");
@@ -64,7 +65,7 @@ public static class InGameUpdaterHelper {
         for (int i = 0; i < MaxRetryCount; i++) {
             Thread.Sleep(WaitTimeSeconds * 1000 / MaxRetryCount);
 
-            if (CanReadWrite(Globals.PathCelesteExe, out error) && CanReadWrite(Globals.PathEverestDLL, out error))
+            if (CanReadWrite(Globals.PathCelesteDLL, out error) && CanReadWrite(Globals.PathApphost, out error))
                 return;
         }
 
@@ -99,12 +100,7 @@ public static class InGameUpdaterHelper {
 
         Process game = new Process();
         // If the game was installed via Steam, it should restart in a Steam context on its own.
-        if (Globals.Platform != Globals.InstallPlatform.Windows) {
-            // The Linux and macOS version apphosts don't end in ".exe"
-            game.StartInfo.FileName = Path.ChangeExtension(Globals.PathCelesteExe, null);
-        } else {
-            game.StartInfo.FileName = Globals.PathCelesteExe;
-        }
+        game.StartInfo.FileName = Globals.PathApphost;
         game.StartInfo.WorkingDirectory = Globals.PathGame;
         game.Start();
     }

@@ -28,6 +28,7 @@ namespace MonoMod {
 
     static partial class MonoModRules {
         public static void PatchNPC06BadelineCryingCtor(ILContext il, CustomAttribute attrib) {
+            if (CurrentGameVersion >= new Version(1, 5, 0, 0)) return; // Fixed in 1.5.0.0
             ILCursor cursor = new ILCursor(il);
 
             // use conventional fallback event instead of nonexistent event event:/char/badeline/boss_idle_ground

@@ -113,7 +113,7 @@ namespace MonoMod {
                 ldfld     string Celeste.EventTrigger::Event // We're here
                 stloc*
                 ldloc*
-                call      uint32 '<PrivateImplementationDetails>'::ComputeStringHash(string)
+                brfalse*
 
                 Note that MonoMod requires the full type names (System.UInt32 instead of uint32) and skips escaping 's
                 */
@@ -123,7 +123,7 @@ namespace MonoMod {
                     instr.MatchLdfld("Celeste.EventTrigger", "Event") &&
                     instrs[instri + 1].MatchStloc(out int _) &&
                     instrs[instri + 2].MatchLdloc(out int _) &&
-                    instrs[instri + 3].MatchCall("<PrivateImplementationDetails>", "ComputeStringHash")
+                    instrs[instri + 3].OpCode == OpCodes.Brfalse
                 ) {
                     // Insert a call to our own event handler here.
                     // If it returns true, return.

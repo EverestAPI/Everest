@@ -659,11 +659,11 @@ namespace Celeste {
             // however we need to pay attention to the new scene, else we'll reload vanilla portraits too soon
             // and make custom portraits stop working. therefore, we ignore these scenes as they don't actually
             // exit the map
-            bool shouldReloadPortraits = nextScene is not (LevelLoader or Pico8.Emulator or OverworldReflectionsFall);
+            bool shouldReloadPortraits = nextScene is not (LevelLoader or Pico8.CartridgeScene or OverworldReflectionsFall);
 
             // whether to break all links between this level and its entities.
             // similarly, if the scene we're entering shouldn't count as exiting the map, then ignore this.
-            bool shouldDissociateEntities = nextScene is not (Pico8.Emulator or OverworldReflectionsFall);
+            bool shouldDissociateEntities = nextScene is not (Pico8.CartridgeScene or OverworldReflectionsFall);
 
             Everest.Events.Level.End(this, nextScene, ref shouldReloadPortraits, ref shouldDissociateEntities);
 
@@ -958,12 +958,15 @@ namespace MonoMod {
                     instr => instr.MatchLdloc(out idLoc),
                     instr => instr.OpCode == OpCodes.Callvirt && (instr.Operand as MethodReference).GetID()
                         .Contains("HashSet`1<Celeste.EntityID>::Contains"));
-                
+                 // The first switch uses hashes to find the branches, but the second one checks for the input length instead, so the 4th instruction differs
+                 // There should only be two usages of Celeste.EntityData::Name anyway
                 cursor.GotoNext(
                     instr => instr.MatchLdfld("Celeste.EntityData", "Name"), // cursor.Next (get entity name)
                     instr => instr.MatchStloc(out nameLoc), // cursor.Next.Next (save entity name)
                     instr => instr.MatchLdloc(out _),
-                    instr => instr.MatchCall("<PrivateImplementationDetails>", "System.UInt32 ComputeStringHash(System.String)"));
+                    instr => i == 0 ? instr.MatchCall("<PrivateImplementationDetails>", "System.UInt32 ComputeStringHash(System.String)") :
+                        instr.MatchBrfalse(out _)
+                    );
                 
                 // + _currentEntityData = entityData;
                 // + _currentEntityId = entityId;
