@@ -17,6 +17,13 @@ namespace Celeste {
             private patch_Session _Session;
 
             public string Name { get; init; }
+
+            /// <summary>
+            /// If this slider object has since been forgotten, using <see cref="patch_Session.ForgetSlider"/>.
+            /// When this happens, the old slider object becomes more costly to use.
+            /// </summary>
+            public bool Forgotten { get; internal set; } = false;
+
             internal float _Value;
 
             internal Slider(patch_Session session, string name, float value = 0f) {
@@ -25,13 +32,57 @@ namespace Celeste {
                 _Value = value;
             }
 
+            // yes yes just avoiding a single ldfld+branch. whatever
+            internal void _SetValueNotForgotten(float value) {
+                float previous = _Value;
+                _Value = value;
+                Everest.Events.Session.SliderChanged(_Session, this, previous);
+            }
+            internal void _AddValueNotForgotten(float amount) => _SetValueNotForgotten(_Value + amount);
+
+            /// <summary>
+            /// Interact with the slider's value without necessarily needing a dictionary lookup.
+            /// </summary>
+            /// If the slider was <see cref="Forgotten"/> in the meantime, this still does a dictionary lookup.
+            /// To avoid the performance cost of doing that many times, instead use <see cref="Get"/> / <see cref="Set"/>.
             public float Value {
-                get => _Value;
-                set {
-                    float previous = _Value;
-                    _Value = value;
-                    Everest.Events.Session.SliderChanged(_Session, this, previous);
+                get {
+                    if (Forgotten)
+                        return _Session.GetSlider(Name);
+                    return _Value;
                 }
+                set {
+                    if (Forgotten)
+                        _Session.SetSlider(Name, Value);
+                    else _SetValueNotForgotten(value);
+                }
+            }
+
+            /// <summary>
+            /// Get the value of the slider, retrieving a new object if this one has been <see cref="Forgotten"/>.
+            /// </summary>
+            public static float Get(ref Slider self) {
+                if (self.Forgotten)
+                    self = self._Session.GetSliderObject(self.Name);
+                return self._Value;
+            }
+
+            /// <summary>
+            /// Set the value of the slider, retrieving a new object if this one has been <see cref="Forgotten"/>.
+            /// </summary>
+            public static void Set(ref Slider self, float value) {
+                if (self.Forgotten)
+                    self = self._Session.GetSliderObject(self.Name);
+                self._SetValueNotForgotten(value);
+            }
+
+            /// <summary>
+            /// Set the value of the slider, retrieving a new object if this one has been <see cref="Forgotten"/>.
+            /// </summary>
+            public static void Add(ref Slider self, float amount) {
+                if (self.Forgotten)
+                    self = self._Session.GetSliderObject(self.Name);
+                self._AddValueNotForgotten(amount);
             }
         }
 
@@ -118,26 +169,38 @@ namespace Celeste {
             orig_ctor(area, checkpoint, oldStats);
         }
 
-        public float GetSlider(string slider) {
-            if (_Sliders.TryGetValue(slider, out Slider obj)) {
-                return obj._Value;
-            }
-            return 0f;
-        }
+        public bool TryGetSliderObject(string slider, out Slider obj)
+            => _Sliders.TryGetValue(slider, out obj);
 
         public Slider GetSliderObject(string slider) {
-            if (!_Sliders.TryGetValue(slider, out Slider obj)) {
-                _Sliders[slider] = obj = new(this, slider, 0f);
-                Everest.Events.Session.SliderChanged(this, obj, null);
-            }
+            if (TryGetSliderObject(slider, out Slider obj))
+                return obj;
+
+            _Sliders[slider] = obj = new(this, slider, 0f);
+            Everest.Events.Session.SliderChanged(this, obj, null);
             return obj;
         }
 
+        public float GetSlider(string slider)
+            => TryGetSliderObject(slider, out Slider obj) ? obj._Value : 0f;
+
         public void SetSlider(string slider, float value)
-            => GetSliderObject(slider).Value = value;
+            => GetSliderObject(slider)._SetValueNotForgotten(value);
 
         public void AddToSlider(string slider, float amount)
-            => GetSliderObject(slider).Value += amount;
+            => GetSliderObject(slider)._AddValueNotForgotten(amount);
+
+        /// <summary>
+        /// Unset a slider, forgetting that it exists.
+        /// This may degrade performance for anyone holding the slider's <see cref="Slider"/> object; use sparingly!
+        /// </summary>
+        public void ForgetSlider(string slider) {
+            if (!_Sliders.Remove(slider, out Slider forgotten))
+                return;
+
+            forgotten.Value = 0f;
+            forgotten.Forgotten = true;
+        }
 
     }
 }
